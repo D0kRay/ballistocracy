@@ -1,4 +1,4 @@
-import { audioOut } from './Sfx';
+import { audioOut, release } from './Sfx';
 import { sing } from './Singer';
 
 // Small synth + sequencer. Every track picks its instruments (detuned supersaws, distorted
@@ -1001,12 +1001,15 @@ export class Music {
       lp.frequency.setValueAtTime(Math.min(16000, cut * (1 + p.fenv)), t);
       lp.frequency.exponentialRampToValueAtTime(cut, t + Math.min(dur, p.fdec ?? 0.1));
     } else lp.frequency.setValueAtTime(cut, t);
+    const nodes: AudioNode[] = [mix, lp];
     if (p.drive) {
       const ws = c.createWaveShaper();
       ws.curve = driveCurve(p.drive);
       mix.connect(ws).connect(lp);
+      nodes.push(ws);
     } else mix.connect(lp);
     const amp = c.createGain();
+    nodes.push(amp);
     lp.connect(amp);
     amp.connect(this.song.t.pump ? bus.pump : bus.dry);
     if (p.dly) amp.connect(this.send('d', p.dly));
@@ -1034,8 +1037,10 @@ export class Music {
       lfo.connect(lfoGain);
       lfo.start(t);
       lfo.stop(end);
+      nodes.push(lfo, lfoGain);
     }
     const n = p.oscs.length * freqs.length;
+    let last!: OscillatorNode;
     for (const fr of freqs)
       for (const o of p.oscs) {
         const osc = c.createOscillator();
@@ -1049,11 +1054,16 @@ export class Music {
           const g = c.createGain();
           g.gain.value = o.vol!;
           osc.connect(g).connect(mix);
+          nodes.push(g);
         }
         osc.start(t);
         osc.stop(end);
+        nodes.push(osc);
+        last = osc;
       }
     mix.gain.value = 1 / Math.sqrt(n);
+    // all oscillators stop at the same time
+    release(last, nodes);
   }
 
   // ---------------------------------------------------------------- drums
@@ -1079,6 +1089,7 @@ export class Music {
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f).connect(g).connect(this.bus!.dry);
     if (rev) g.connect(this.send('r', rev));
+    release(s, [s, f, g]);
     s.start(t);
     s.stop(t + dur + 0.02);
   }
@@ -1091,11 +1102,14 @@ export class Music {
     o.frequency.exponentialRampToValueAtTime(f1, t + sweep);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    const nodes: AudioNode[] = [o, g];
     if (drive) {
       const ws = c.createWaveShaper();
       ws.curve = driveCurve(drive);
       o.connect(ws).connect(g);
+      nodes.push(ws);
     } else o.connect(g);
+    release(o, nodes);
     g.connect(this.bus!.dry);
     if (rev) g.connect(this.send('r', rev));
     o.start(t);
@@ -1139,6 +1153,7 @@ export class Music {
     g.gain.linearRampToValueAtTime(0, t + len);
     s.connect(f).connect(g).connect(this.bus!.dry);
     g.connect(this.send('r', 0.4));
+    release(s, [s, f, g]);
     s.start(t);
     s.stop(t + len + 0.02);
   }

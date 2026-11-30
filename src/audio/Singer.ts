@@ -3,6 +3,8 @@
 // filters tuned to the formants of each vowel; consonants are short noise bursts or hiss.
 // Formant targets glide between phonemes, so syllables like "BAL" or "CRA" read as words.
 
+import { release } from './Sfx';
+
 /** formants F1, F2, F3 in Hz */
 type Formants = [number, number, number];
 
@@ -66,6 +68,7 @@ export function sing(c: BaseAudioContext, out: SingOut, syl: string, f: number, 
   const srcMix = c.createGain();
   srcMix.gain.value = 0.7;
   const oscs: OscillatorNode[] = [];
+  const nodes: AudioNode[] = [voice, srcMix];
   {
     const o = c.createOscillator();
     o.type = 'sawtooth';
@@ -84,6 +87,7 @@ export function sing(c: BaseAudioContext, out: SingOut, syl: string, f: number, 
     for (const o of oscs) lg.connect(o.frequency);
     lfo.start(t);
     lfo.stop(end + 0.1);
+    nodes.push(lfo, lg);
   }
   // ---- three formant filters in parallel
   const filt: BiquadFilterNode[] = [];
@@ -100,6 +104,7 @@ export function sing(c: BaseAudioContext, out: SingOut, syl: string, f: number, 
     gg.gain.value = g * 5; // band-pass filters eat most of the energy
     srcMix.connect(bp).connect(gg).connect(fmix);
     filt.push(bp);
+    nodes.push(bp, gg);
   });
   fmix.connect(voice);
 
@@ -128,6 +133,10 @@ export function sing(c: BaseAudioContext, out: SingOut, syl: string, f: number, 
   const sd = c.createGain();
   sd.gain.value = 0.25;
   amp.connect(sd).connect(out.dly);
+  nodes.push(fmix, hiss, nf, amp, sr, sd, ...oscs);
+  if (ns) nodes.push(ns);
+  // the oscillators stop last (vibrato and consonant noise end earlier)
+  release(oscs[0], nodes);
 
   // ---- walk the phonemes
   let now = t;

@@ -41,6 +41,14 @@ export function audioOut(): { ctx: AudioContext; out: GainNode } | null {
   return c && master ? { ctx: c, out: master } : null;
 }
 
+/**
+ * Disconnect a sound's nodes as soon as its longest-running source has ended. Left to the
+ * garbage collector, finished nodes pile up, overload the audio thread and cause dropouts.
+ */
+export function release(last: AudioScheduledSourceNode, nodes: AudioNode[]): void {
+  last.onended = () => nodes.forEach((n) => n.disconnect());
+}
+
 function tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: number, delay = 0, pan = 0): void {
   const c = ac();
   if (!c || !master) return;
@@ -55,6 +63,7 @@ function tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: nu
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(p).connect(master);
+  release(o, [o, g, p]);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -75,6 +84,7 @@ function noise(dur: number, vol: number, f0: number, f1: number, delay = 0, pan 
   const p = c.createStereoPanner();
   p.pan.value = pan;
   s.connect(f).connect(g).connect(p).connect(master);
+  release(s, [s, f, g, p]);
   s.start(t, Math.random() * 0.5);
   s.stop(t + dur + 0.02);
 }
