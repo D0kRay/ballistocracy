@@ -1,5 +1,6 @@
 import { GRAVITY, MAX_FALL, TILE, VIEW_H } from '../config';
 import type { BossType } from '../progress/difficulty';
+import { alliesIn, hurtAlly } from './allies';
 import { moveBody, overlap } from './physics';
 import type { Boss, Player } from './types';
 import type { World } from './World';
@@ -157,6 +158,7 @@ export function updateBoss(w: World, b: Boss, dt: number): void {
     }
     const pl = w.overlapsAnyPlayer(b);
     if (pl) w.hurtPlayer(pl, 1, b.x + b.w / 2);
+    for (const a of alliesIn(w, b)) hurtAlly(w, a, 1, b.x + b.w / 2);
   } else if (b.type === 'gunship') {
     const floorRow = w.grid.surfaceRow(Math.floor((a.x0 + a.x1) / 2 / TILE));
     const hover = Math.max(w.levelH - VIEW_H + 24, (floorRow < 0 ? 12 : floorRow) * TILE - 110);
@@ -234,6 +236,7 @@ function updateDrill(w: World, b: Boss, tp: Player | null, dt: number, fast: boo
     }
     for (const hb of bossHitboxes(b)) {
       for (const p of w.players) if (p.alive && overlap(p, hb)) w.hurtPlayer(p, 1, hb.x + hb.w / 2);
+      for (const a of alliesIn(w, hb)) hurtAlly(w, a, 1, hb.x + hb.w / 2);
     }
   }
   b.x = Math.max(a.x0 + 4, Math.min(a.x1 - b.w - 4, b.x));

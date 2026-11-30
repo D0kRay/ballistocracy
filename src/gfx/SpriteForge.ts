@@ -5,6 +5,7 @@ import type { Biome } from '../world/biomes';
 import { T, TILE_TYPES } from '../world/tiles';
 import { ENEMY_SPECS, HERO_SPECS, makeCharacter, makeWeapons } from './characters';
 import { makeFx, makeVehicles } from './fx';
+import { makeGear } from './gear';
 
 // All art is generated at boot from tiny ASCII grids + limited palettes.
 // Nothing is loaded from disk, so every sprite is original and license-free.
@@ -164,7 +165,7 @@ function deadWith(dead: string[]): string[] {
 
 export function makeHeroes(scene: Phaser.Scene): void {
   HERO_SPECS.forEach((spec, i) => makeCharacter(scene, `hero${i}`, spec));
-  makeCharacter(scene, 'prisoner', { skin: '#e0a878', hair: '#6a6a6a', head: 'bald', accent: '#000000', shirt: '#b8b0a0', sleeves: false, pants: '#6a6460', boots: '#3a3a3a', build: 0 });
+  makeGear(scene);
   makeWeapons(scene);
 }
 

@@ -9,6 +9,7 @@ import { SCENERY_ANIMATED, SCENERY_GLOW, SCENERY_TILED, makeScenery } from '../g
 import type { GameEvent } from '../sim/types';
 import type { World } from '../sim/World';
 import { BACK_CHANGE, T, isSolid } from '../world/tiles';
+import { ALLY_HP, allyLook } from '../sim/allies';
 import { TerrainPainter, isNatural } from './TerrainPainter';
 import { biomeAt } from '../world/biomes';
 
@@ -481,6 +482,7 @@ export class WorldRenderer {
 
     this.drawEnemies(dt, remote);
     this.drawBoss(dt, remote);
+    this.drawAllies(dt, remote);
     this.drawPlayers(dt, remote, localPids);
     this.drawCars(dt, remote);
     this.drawProjectiles();
@@ -533,7 +535,8 @@ export class WorldRenderer {
       if (p.type === 'exit') {
         this.drawVehicle(p, s);
       } else if (p.type === 'cage') {
-        const pr = this.spr(p.id * 1000 + 3, 'prisoner', 4.9);
+        // the same person walks out as an ally when the cage breaks
+        const pr = this.spr(p.id * 1000 + 3, `ally${allyLook(p.id)}`, 4.9);
         pr.setOrigin(0.5, 1).setPosition(Math.round(p.x + p.w / 2), Math.round(p.y + p.h - 2)).setFrame(Math.floor(this.time * 1.5 + p.id) % 2);
       } else if (p.type === 'mine') {
         const on = p.state === 1 || Math.floor(this.time * 2) % 2 === 1;
@@ -789,6 +792,56 @@ export class WorldRenderer {
     }
   }
 
+  /** freed prisoners: a green marker and health pips tell them apart from heroes */
+  private drawAllies(dt: number, remote: boolean): void {
+    const top = this.fxTop;
+    for (const a of this.world.allies) {
+      const s = this.spr(a.id, `ally${a.look}`, 11.5);
+      const pos = this.smoothPos(a.id, a.x, a.y, remote, dt);
+      const bx = Math.round(pos.x + a.w / 2);
+      const by = Math.round(pos.y + a.h + 1);
+      let facing = a.facing;
+      let f: number;
+      if (a.climbing) {
+        f = FRAME.back + (Math.floor(a.animT * 7) % 2);
+        facing = 1;
+      } else if (!a.onGround) f = a.vy < 0 ? FRAME.jump : FRAME.fall;
+      else if (Math.abs(a.vx) > 5) f = FRAME.run + (Math.floor(a.animT * 13) % 6);
+      else f = FRAME.idle + (Math.floor(a.animT * 2) % 2);
+      const visible = a.inv <= 0 || Math.floor(this.time * 20) % 2 === 0;
+      s.setOrigin(0.5, 1).setPosition(bx, by).setFrame(f).setFlipX(facing < 0).setVisible(visible);
+      if (a.hurtT > 0) s.setTintFill(0xffffff);
+      else s.clearTint();
+      this.weaponSprite(a.id * 1000 + 1, 'rifle', bx, by, f, facing, 11.6, a.firingT > 0.08 ? 1 : 0, a.climbing ? 0 : a.aim);
+      this.sprites.get(a.id * 1000 + 1)?.setVisible(visible);
+      const my = by - 29 + Math.round(Math.sin(this.time * 4 + a.id));
+      top.fillStyle(0x120c10, 1);
+      top.fillRect(bx - 5, my - 1, 11, 4);
+      for (let h = 0; h < ALLY_HP; h++) {
+        top.fillStyle(h < a.hp ? 0x40e060 : 0x403038, 1);
+        top.fillRect(bx - 4 + h * 3, my, 2, 2);
+      }
+    }
+  }
+
+  /** the pack sits on the hero's back (in front of it on ladders, seen from behind) */
+  private drawJetpack(p: { id: number; jetT: number }, bx: number, by: number, facing: number, behind: boolean, visible: boolean): void {
+    const pack = this.spr(p.id * 1000 + 5, behind ? 'jetpack_back' : 'jetpack', behind ? 12.4 : 11.9);
+    const px = behind ? bx : bx - facing * 7;
+    pack.setOrigin(0.5, 0).setPosition(px, by - 17).setFlipX(!behind && facing < 0).setVisible(visible);
+    if (p.jetT <= 0) return;
+    const nozzles = behind ? [px - 3, px + 4] : [px - (facing > 0 ? 0 : 1)];
+    nozzles.forEach((nx, i) => {
+      const fl = this.spr(p.id * 1000 + 11 + i, 'jetflame', pack.depth - 0.05);
+      fl.setOrigin(0.5, 0).setPosition(nx, by - 7).setFrame(Math.floor(this.time * 24 + i) % 2).setVisible(visible);
+      for (let k = 0; k < 2; k++) {
+        this.parts.push({ x: nx + (Math.random() - 0.5) * 3, y: by - 1, vx: (Math.random() - 0.5) * 24, vy: 70 + Math.random() * 90, life: 0.22, max: 0.22, c: Math.random() < 0.5 ? 0xffd040 : 0xf86010, s: 3, g: 0, grow: -2, round: true });
+      }
+      if (Math.random() < 0.35) this.parts.push({ x: nx, y: by + 4, vx: (Math.random() - 0.5) * 14, vy: 30, life: 0.9, max: 0.9, c: 0x9a9494, s: 3, g: -30, grow: 7, round: true, fade: true });
+    });
+    this.lights.push({ x: px, y: by - 2, r: 30, c: 0xff9030, a: 0.8 });
+  }
+
   private drawPlayers(dt: number, remote: boolean, localPids: Set<number>): void {
     const w = this.world;
     for (const p of w.players) {
@@ -822,6 +875,7 @@ export class WorldRenderer {
       this.weaponSprite(p.id * 1000 + 1, p.weapon, bx, by, f, facing, 12.5, p.firingT > 0.08 ? 1 : 0, p.climbing || wallCling ? 0 : p.aim);
       const ws = this.sprites.get(p.id * 1000 + 1);
       if (ws) ws.setVisible(visible);
+      if (p.fuel >= 0) this.drawJetpack(p, bx, by, facing, p.climbing, visible);
       let lb = this.labels.get(p.id);
       if (!lb) {
         lb = this.scene.add.bitmapText(0, 0, 'pix', `P${p.pid + 1}`).setDepth(31);

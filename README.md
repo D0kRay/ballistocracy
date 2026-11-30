@@ -42,7 +42,7 @@
 - Procedural levels in six biomes (jungle, desert, arctic, ruined city, industrial, volcano), each with a playlist of three tracks in different styles (drum and bass, funk, surf rock, stoner rock, trance, orchestral, thrash, darksynth, acid techno, doom and power metal, synthwave...) that rotate while you play.
 - No two runs alike: every level rolls its own mix of sections, scenery and often a twist (ambush, minefield, prison camp, sniper alley, dog pack and more). Even level 1 changes from run to run.
 - Destructible terrain: rockets, grenades, C4 and barrels tear the map apart, and loose chunks fall.
-- Three bosses, enemies that alert each other, traps, weapons, power-ups and prisoners to free.
+- Three bosses, enemies that alert each other, traps, weapons, power-ups and prisoners to free, who then fight at your side.
 - Local co-op for 1–4 players (two keyboard halves plus gamepads) and online co-op over peer-to-peer.
 - Mouse aiming on PC, touch controls with drag-to-aim on phones.
 - Progress is saved in your browser, so you can continue where you stopped.
@@ -96,7 +96,8 @@ One player picks **Host online game** and shares the 6-letter key. Others pick *
 - **Destruction:** only explosions (rockets, grenades, C4, barrels, mines, boss shells) break terrain. Unsupported chunks fall and crush what is below. Blasts also tear down the back walls of houses, and ladders that lose their hold break off.
 - **Enemies:** grunts, riot shields (block bullets from the front), snipers (laser warning), suicide bombers, dogs, drones, heavies. They alert each other.
 - **Traps:** spikes, landmines, flame jets, saw blades, acid, crushers, crumbling platforms, explosive barrels.
-- **Items:** shotgun, flamer, rocket launcher, minigun, grenades, C4, armor, speed, health, ammo, extra life. Cages hold prisoners: free them for +1 life.
+- **Items:** shotgun, flamer, rocket launcher, minigun, grenades, C4, armor, speed, health, ammo, extra life. Cages hold prisoners: free them for +1 life, and they join your squad.
+- **Allies:** a freed prisoner (green health pips) follows a hero, jumps, climbs and shoots enemies on screen. Enemies, traps and blasts can hurt them (3 HP), your own explosions cannot. One who falls behind hops back to the hero; falling into a pit costs 1 HP. Up to 4 at a time; survivors leave with you at the extraction and do not carry over to the next level.
 
 ## Cheat: the ILTI wagon
 In a level, enter **Up, Up, Down, Down, Left, Right, Left, Right, Grab** (keyboard A: `W W S S A D A D E`; touch: the stick and GRAB) quickly, one after another. A red ILTI station wagon with a minigun on the hood drops from the sky.
@@ -108,6 +109,14 @@ In a level, enter **Up, Up, Down, Down, Left, Right, Left, Right, Grab** (keyboa
 - Ramming at speed knocks enemies over and smashes crates.
 - Enemy bullets bounce off. Enemy rockets, bombs, shells and mines damage the wagon, and enough of them wreck it. The driver is thrown out alive.
 - Up to 3 wagons at once. Works in online games too: the host spawns it for whoever entered the code.
+
+## Cheat: the jetpack
+In a level, enter **Down, Down, Up, Up, Left, Left, Right, Right, Grab** (keyboard A: `S S W W A A D D E`; touch: the stick and GRAB; rebound keys and gamepads work too).
+
+- Jump, then keep holding Jump to fly. Holding Down cuts the thrust.
+- The tank holds 2.5 seconds of thrust (gauge in your player panel) and refills while you stand or hang on a ladder.
+- You keep the pack until you die or the level ends. Entering the code again refills it.
+- Works in online games too.
 
 ## Make your own levels
 The game has a built-in level editor (main menu, **Level editor**). Levels are JSON files in `levels/` and appear under **Community levels**. See [CONTRIBUTING.md](CONTRIBUTING.md) to add yours to the game.

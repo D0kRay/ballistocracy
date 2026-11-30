@@ -1,8 +1,9 @@
 import { GRAVITY, MAX_FALL, TILE } from '../config';
 import type { EnemyType } from '../progress/difficulty';
 import { isOneWay, isSolid } from '../world/tiles';
+import { alliesIn, hurtAlly } from './allies';
 import { moveBody } from './physics';
-import type { Enemy, Player } from './types';
+import type { Ally, Enemy, Player } from './types';
 import type { World } from './World';
 
 export interface EnemyDef {
@@ -24,13 +25,19 @@ export const ENEMY_DEFS: Record<EnemyType, EnemyDef> = {
   heavy: { hp: 9, speed: 16, chase: 26, sight: 190, w: 12, h: 15 },
 };
 
-function findTarget(w: World, e: Enemy, range: number): Player | null {
-  let best: Player | null = null;
+/** enemies fight heroes and their freed allies alike */
+type Target = Player | Ally;
+
+function targets(w: World): Target[] {
+  return [...w.players.filter((p) => p.alive && !p.inVehicle), ...w.allies.filter((a) => !a.dead)];
+}
+
+function findTarget(w: World, e: Enemy, range: number): Target | null {
+  let best: Target | null = null;
   let bd = Infinity;
   const ex = e.x + e.w / 2;
   const ey = e.y + 4;
-  for (const p of w.players) {
-    if (!p.alive || p.inVehicle) continue;
+  for (const p of targets(w)) {
     const dx = p.x + p.w / 2 - ex;
     const dy = p.y + p.h / 2 - ey;
     if (Math.abs(dx) > range || Math.abs(dy) > (e.type === 'drone' ? 160 : 72)) continue;
@@ -64,7 +71,7 @@ function ledgeAhead(w: World, e: Enemy): boolean {
   return !isSolid(t) && !isOneWay(t);
 }
 
-function shoot(w: World, e: Enemy, target: Player, speed: number, aimFactor = 0.6): void {
+function shoot(w: World, e: Enemy, target: Target, speed: number, aimFactor = 0.6): void {
   const sx = e.x + e.w / 2 + e.facing * 7;
   const sy = e.y + 6;
   const dx = target.x + target.w / 2 - sx;
@@ -120,7 +127,7 @@ export function updateEnemies(w: World, dt: number): void {
         e.state = 'patrol';
         e.burst = 0;
       }
-      const tp = target ?? w.players.find((p) => p.id === e.targetId && p.alive) ?? null;
+      const tp = target ?? targets(w).find((p) => p.id === e.targetId) ?? null;
       if (!tp) {
         e.state = 'patrol';
       } else {
@@ -147,11 +154,13 @@ export function updateEnemies(w: World, dt: number): void {
     // contact damage
     if ((e.type === 'dog' || e.type === 'bomber') && e.state === 'attack') {
       const p = w.overlapsAnyPlayer(e);
-      if (p) {
+      const ally = p ? undefined : alliesIn(w, e)[0];
+      if (p || ally) {
         if (e.type === 'bomber') {
           w.killEnemy(e);
         } else if (e.cd <= 0) {
-          w.hurtPlayer(p, 1, e.x);
+          if (p) w.hurtPlayer(p, 1, e.x);
+          else if (ally) hurtAlly(w, ally, 1, e.x);
           // bite, then jump back and circle: gives the player a moment to shoot it
           e.cd = 1.6;
           e.vx = -e.facing * 140;
@@ -162,7 +171,7 @@ export function updateEnemies(w: World, dt: number): void {
   }
 }
 
-function attack(w: World, e: Enemy, def: EnemyDef, tp: Player, visible: boolean, dist: number, dt: number): void {
+function attack(w: World, e: Enemy, def: EnemyDef, tp: Target, visible: boolean, dist: number, dt: number): void {
   const dy = tp.y - e.y;
   switch (e.type) {
     case 'grunt':
