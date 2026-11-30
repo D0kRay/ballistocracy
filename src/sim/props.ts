@@ -1,5 +1,6 @@
 import { GRAVITY, MAX_FALL, TILE } from '../config';
 import { isOneWay } from '../world/tiles';
+import { alliesIn, hurtAlly } from './allies';
 import { overlap } from './physics';
 import type { Enemy, Prop } from './types';
 import { ITEM_NAMES, WEAPONS, isSpecialItem, isWeaponItem } from './weapons';
@@ -13,6 +14,14 @@ function supported(w: World, x: number, y: number, wd: number): boolean {
 
 function enemiesIn(w: World, b: { x: number; y: number; w: number; h: number }): Enemy[] {
   return w.enemies.filter((e) => !e.dead && overlap(e, b));
+}
+
+/** traps hurt freed allies like heroes */
+function trapAllies(w: World, b: { x: number; y: number; w: number; h: number }, n: number, bounce = 0): void {
+  for (const a of alliesIn(w, b)) {
+    hurtAlly(w, a, n);
+    if (bounce) a.vy = Math.min(a.vy, -bounce);
+  }
 }
 
 export function updateProps(w: World, dt: number): void {
@@ -39,7 +48,8 @@ export function updateProps(w: World, dt: number): void {
       case 'barrel':
       case 'mine':
         if (p.type === 'mine' && p.state === 0) {
-          const trig = w.overlapsAnyPlayer({ x: p.x - 2, y: p.y - 6, w: p.w + 4, h: p.h + 6 });
+          const zone = { x: p.x - 2, y: p.y - 6, w: p.w + 4, h: p.h + 6 };
+          const trig = w.overlapsAnyPlayer(zone) ?? alliesIn(w, zone)[0];
           if (trig) {
             p.state = 1;
             p.t = 0.3;
@@ -80,6 +90,7 @@ export function updateProps(w: World, dt: number): void {
           w.hurtPlayer(pl, 1);
           pl.vy = -230;
         }
+        trapAllies(w, box, 1, 230);
         for (const e of enemiesIn(w, box)) w.killEnemy(e);
         break;
       }
@@ -91,6 +102,7 @@ export function updateProps(w: World, dt: number): void {
           const box = { x: p.x, y: p.y - 40, w: p.w, h: 40 };
           const pl = w.overlapsAnyPlayer(box);
           if (pl) w.hurtPlayer(pl, 1);
+          trapAllies(w, box, 1);
           for (const e of enemiesIn(w, box)) w.hurtEnemy(e, 6 * dt, p.x);
         }
         break;
@@ -107,6 +119,7 @@ export function updateProps(w: World, dt: number): void {
         const box = { x: p.x + 2, y: p.y + 2, w: p.w - 4, h: p.h - 4 };
         const pl = w.overlapsAnyPlayer(box);
         if (pl) w.hurtPlayer(pl, 1, p.x + p.w / 2);
+        trapAllies(w, box, 1);
         for (const e of enemiesIn(w, box)) w.killEnemy(e);
         break;
       }
@@ -117,6 +130,7 @@ export function updateProps(w: World, dt: number): void {
           w.hurtPlayer(pl, 1);
           pl.vy = Math.min(pl.vy, -200);
         }
+        trapAllies(w, box, 1, 200);
         for (const e of enemiesIn(w, box)) w.killEnemy(e);
         break;
       }
@@ -144,6 +158,7 @@ function updateCrusher(w: World, p: Prop, dt: number): void {
     const box = { x: p.x + 1, y: p.y + 4, w: p.w - 2, h: p.h - 4 };
     const pl = w.overlapsAnyPlayer(box);
     if (pl) w.hurtPlayer(pl, 2);
+    trapAllies(w, box, 2);
     for (const e of enemiesIn(w, box)) w.killEnemy(e);
     if (w.grid.solidAt(p.x + p.w / 2, p.y + p.h) || p.y > w.levelH) {
       p.y = Math.floor((p.y + p.h) / TILE) * TILE - p.h;
@@ -171,7 +186,7 @@ export function updatePickups(w: World, dt: number): void {
       k.dead = true;
       continue;
     }
-    k.vy = Math.min(MAX_FALL, k.vy + GRAVITY * dt);
+    k.vy = Math.min(w.grid.waterAt(k.x + k.w / 2, k.y + k.h / 2) ? 35 : MAX_FALL, k.vy + GRAVITY * dt);
     const ny = k.y + k.vy * dt;
     const footY = ny + k.h;
     const ty = Math.floor(footY / TILE);
@@ -234,12 +249,13 @@ export function updatePickups(w: World, dt: number): void {
 export function updateDebris(w: World, dt: number): void {
   for (const d of w.debris) {
     if (d.dead) continue;
-    d.vy = Math.min(MAX_FALL, d.vy + GRAVITY * dt);
+    d.vy = Math.min(w.grid.waterAt(d.x + 8, d.y + TILE / 2) ? 60 : MAX_FALL, d.vy + GRAVITY * dt);
     d.y += d.vy * dt;
     const box = { x: d.x + 1, y: d.y, w: TILE - 2, h: TILE };
     if (d.vy > 120) {
       const pl = w.overlapsAnyPlayer(box);
       if (pl) w.hurtPlayer(pl, 1);
+      trapAllies(w, box, 1);
       for (const e of w.enemies) if (!e.dead && overlap(e, box)) w.hurtEnemy(e, 2, d.x);
     }
     if (w.grid.solidAt(d.x + 8, d.y + TILE) || d.y > w.levelH) {

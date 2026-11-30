@@ -27,24 +27,24 @@ export function makeCar(id: number, x: number, y: number, facing: number): Car {
 }
 
 /** advance each player's cheat code progress; returns players that just finished it */
-export function checkCheat(w: World): Player[] {
+export function checkCheat(w: World, code: readonly number[] = CHEAT, progress = w.cheat): Player[] {
   const done: Player[] = [];
   for (const p of w.players) {
-    const st = w.cheat.get(p.pid) ?? { i: 0, t: 0 };
+    const st = progress.get(p.pid) ?? { i: 0, t: 0 };
     st.t += 1 / 60;
     if (st.t > CHEAT_GAP) st.i = 0;
     const edges = p.bits & ~p.prev & CHEAT_BITS;
     if (edges) {
-      if (edges & CHEAT[st.i]) {
+      if (edges & code[st.i]) {
         st.i++;
         st.t = 0;
-        if (st.i === CHEAT.length) {
+        if (st.i === code.length) {
           st.i = 0;
           if (p.alive) done.push(p);
         }
-      } else st.i = edges & CHEAT[0] ? 1 : 0;
+      } else st.i = edges & code[0] ? 1 : 0;
     }
-    w.cheat.set(p.pid, st);
+    progress.set(p.pid, st);
   }
   return done;
 }
@@ -168,6 +168,12 @@ export function updateCars(w: World, dt: number): void {
     if (Math.abs(car.vx) < 2) car.vx = 0;
 
     car.vy = Math.min(MAX_FALL, car.vy + GRAVITY * dt);
+    if (w.grid.waterAt(car.x + car.w / 2, car.y + car.h / 2)) {
+      // the wagon sinks slowly; jump kicks it back up
+      car.vy = Math.min(car.vy, 55);
+      car.vx *= 1 - Math.min(1, 2 * dt);
+      if (p && pressed(p.bits, p.prev, IN.JUMP)) car.vy = -240;
+    }
     const want = car.vx;
     const res = moveBody(car, w.grid, dt);
     if (res.hitX) {

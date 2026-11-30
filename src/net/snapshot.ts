@@ -1,9 +1,11 @@
 import { VIEW_W } from '../config';
 import type { BossType, EnemyType } from '../progress/difficulty';
 import { makeBody } from '../sim/physics';
+import { makeAlly } from '../sim/allies';
+import { AIR_MAX } from '../sim/water';
 import { makeCar } from '../sim/cars';
 import { HERO_LOADOUT } from '../sim/weapons';
-import type { Boss, Car, Debris, Enemy, GameEvent, Pickup, Player, Projectile, ProjType, Prop, SpecialId, WeaponId } from '../sim/types';
+import type { Ally, Boss, Car, Debris, Enemy, GameEvent, Pickup, Player, Projectile, ProjType, Prop, SpecialId, WeaponId } from '../sim/types';
 import type { World, Status } from '../sim/World';
 import type { ItemId, PropType } from '../world/LevelGen';
 
@@ -11,7 +13,7 @@ import type { ItemId, PropType } from '../world/LevelGen';
 
 const WEAPON_IDS: WeaponId[] = ['rifle', 'shotgun', 'flamer', 'rocket', 'minigun'];
 const SPECIAL_IDS: SpecialId[] = ['grenade', 'c4'];
-const ENEMY_IDS: EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy'];
+const ENEMY_IDS: EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy', 'fish'];
 const ESTATES: Enemy['state'][] = ['patrol', 'alert', 'attack', 'aim'];
 const PROJ_IDS: ProjType[] = ['bullet', 'pellet', 'flame', 'rocket', 'grenade', 'c4', 'thrown', 'ebullet', 'shell', 'bomb', 'mortar', 'missile', 'rock'];
 const PROP_IDS: PropType[] = ['crate', 'barrel', 'cage', 'exit', 'mine', 'spikes', 'flamejet', 'saw', 'acid', 'crusher'];
@@ -43,6 +45,7 @@ export interface Snap {
   pv: (string | null)[]; // exit vehicle per prop (parallel to pp)
   a: [number, number][]; // [pid, last input seq the host applied]
   cr?: number[][]; // ILTI wagons
+  ay?: number[][]; // freed allies
 }
 
 export function makeSnapshot(w: World, events: GameEvent[], tiles: number[], acks: Map<number, number> = new Map()): Snap {
@@ -62,6 +65,12 @@ export function makeSnapshot(w: World, events: GameEvent[], tiles: number[], ack
       (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.climbing ? 4 : 0) | (p.connected ? 8 : 0) | (p.inVehicle ? 16 : 0),
       p.hp, p.armor, r1(p.inv), WEAPON_IDS.indexOf(p.weapon), Number.isFinite(p.ammo) ? p.ammo : -1,
       SPECIAL_IDS.indexOf(p.special), p.specialCount, Number.isFinite(p.respawnT) ? r1(p.respawnT) : -1, r1(p.speedT), Math.round(p.aim * 100) / 100, p.car,
+      Math.round(p.fuel * 100) / 100, p.jetT > 0 ? 1 : 0, Math.round(p.air * 100) / 100,
+    ]),
+    ay: w.allies.map((a) => [
+      a.id, r1(a.x), r1(a.y), r1(a.vx), r1(a.vy), a.facing, a.hp, a.look,
+      (a.onGround ? 1 : 0) | (a.climbing ? 2 : 0) | (a.firingT > 0 ? 4 : 0) | (a.hurtT > 0 ? 8 : 0) | (a.inv > 0 ? 16 : 0),
+      Math.round(a.aim * 100) / 100,
     ]),
     cr: w.cars.map((c) => [c.id, r1(c.x), r1(c.y), r1(c.vx), r1(c.vy), c.facing, c.hp, c.driver, c.burnT > 0 ? 1 : 0, c.firingT > 0 ? 1 : 0, Math.round(c.aim * 100) / 100, c.hurtT > 0 ? 1 : 0, c.onGround ? 1 : 0]),
     e: w.enemies.filter((e) => near(e.x)).map((e) => [
@@ -101,6 +110,7 @@ export function applySnapshot(w: World, s: Snap): void {
     p.hp = a[9]; p.armor = a[10]; p.inv = a[11]; p.weapon = WEAPON_IDS[a[12]] ?? 'rifle'; p.ammo = a[13] < 0 ? Infinity : a[13];
     p.special = SPECIAL_IDS[a[14]] ?? 'grenade'; p.specialCount = a[15];
     p.base = HERO_LOADOUT[p.hero % 4].weapon; p.respawnT = a[16] < 0 ? Infinity : a[16]; p.speedT = a[17]; p.aim = a[18] ?? 0; p.car = a[19] ?? -1;
+    p.fuel = a[20] ?? -1; p.jetT = a[21] ? 0.1 : 0; p.air = a[22] ?? AIR_MAX;
     if (Math.abs(p.x - prevX) > 0.01) p.animT += 0.05;
     return p;
   });
@@ -158,6 +168,15 @@ export function applySnapshot(w: World, s: Snap): void {
     c.x = a[1]; c.y = a[2]; c.vx = a[3]; c.vy = a[4]; c.facing = a[5]; c.hp = a[6]; c.driver = a[7];
     c.burnT = a[8] ? 0.1 : 0; c.firingT = a[9] ? 0.1 : 0; c.aim = a[10]; c.hurtT = a[11] ? 0.1 : 0; c.onGround = a[12] === 1;
     return c;
+  });
+
+  const oldA = new Map(w.allies.map((a) => [a.id, a]));
+  w.allies = (s.ay ?? []).map((v) => {
+    const a: Ally = oldA.get(v[0]) ?? makeAlly(v[0], v[1], v[2], v[7]);
+    a.x = v[1]; a.y = v[2]; a.vx = v[3]; a.vy = v[4]; a.facing = v[5]; a.hp = v[6]; a.look = v[7];
+    a.onGround = (v[8] & 1) !== 0; a.climbing = (v[8] & 2) !== 0; a.firingT = v[8] & 4 ? 0.1 : 0; a.hurtT = v[8] & 8 ? 0.1 : 0; a.inv = v[8] & 16 ? 0.1 : 0;
+    a.aim = v[9];
+    return a;
   });
 
   if (s.tl.length) w.grid.applyChanges(s.tl);

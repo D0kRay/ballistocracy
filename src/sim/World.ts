@@ -7,9 +7,12 @@ import type { Grid } from '../world/Grid';
 import type { ItemId, Level, PropSpawn } from '../world/LevelGen';
 import { T, isBuildingBack } from '../world/tiles';
 import { makeBody, overlap } from './physics';
-import type { Boss, Car, Debris, Enemy, GameEvent, Owner, Pickup, Player, Projectile, Prop, ProjType, SfxName } from './types';
+import type { Ally, Boss, Car, Debris, Enemy, GameEvent, Owner, Pickup, Player, Projectile, Prop, ProjType, SfxName } from './types';
 import { updatePlayer } from './players';
 import { checkCheat, damageCar, seatDriver, spawnCar, updateCars } from './cars';
+import { freePrisoner, hurtAlly, updateAllies } from './allies';
+import { JETPACK_CHEAT, grantJetpack } from './jetpack';
+import { AIR_MAX, updateFlood } from './water';
 import { HERO_LOADOUT } from './weapons';
 import { ENEMY_DEFS, updateEnemies } from './enemies';
 import { updateProjectiles } from './projectiles';
@@ -54,6 +57,13 @@ export class World {
   cars: Car[] = [];
   /** cheat code progress per player pid */
   cheat = new Map<number, { i: number; t: number }>();
+  jetCheat = new Map<number, { i: number; t: number }>();
+  /** freed prisoners fighting alongside the squad */
+  allies: Ally[] = [];
+  /** cells that may flood, how far the water crept there, and the flow timer */
+  flood: number[] = [];
+  floodReach = new Map<number, number>();
+  floodT = 0;
   /** intro helicopter that drops the squad at the level start */
   intro: { t: number; x: number; y: number; dropped: number; x0: number } | null = null;
 
@@ -131,6 +141,11 @@ export class World {
       connected: true,
       inVehicle: false,
       car: -1,
+      fuel: -1,
+      jetT: 0,
+      air: AIR_MAX,
+      drownT: 0,
+      wet: false,
     };
   }
 
@@ -249,8 +264,10 @@ export class World {
 
     this.updateIntro(dt);
     for (const p of checkCheat(this)) spawnCar(this, p);
+    for (const p of checkCheat(this, JETPACK_CHEAT, this.jetCheat)) grantJetpack(this, p);
     for (const p of this.players) if (!p.inVehicle && p.car < 0) updatePlayer(this, p, dt);
     updateCars(this, dt);
+    updateAllies(this, dt);
     updateEnemies(this, dt);
     if (this.boss) updateBoss(this, this.boss, dt);
     updateProjectiles(this, dt);
@@ -258,6 +275,7 @@ export class World {
     updatePickups(this, dt);
     updateDebris(this, dt);
     this.updateCrumbles(dt);
+    updateFlood(this, dt);
     this.updateArena();
 
     // camera + keep everyone on screen
@@ -280,6 +298,7 @@ export class World {
     this.props = this.props.filter((p) => !p.dead);
     this.pickups = this.pickups.filter((p) => !p.dead);
     this.debris = this.debris.filter((d) => !d.dead);
+    this.allies = this.allies.filter((a) => !a.dead);
     if (this.boss?.dead) this.boss = null;
 
     // lose condition
@@ -294,6 +313,9 @@ export class World {
     if (this.status !== 'playing') return;
     this.status = 'complete';
     this.statusT = 0;
+    // surviving allies leave with the squad
+    for (const a of this.allies) this.text(a.x - 10, a.y - 10, 'ABOARD!', '#60ff60');
+    this.allies = [];
     this.sfx('clear', this.cam.x + VIEW_W / 2);
     this.emit({ k: 'banner', s: 'MISSION COMPLETE', sub: `LEVEL ${this.level.plan.level}` });
   }
@@ -408,6 +430,10 @@ export class World {
     p.special = lo.special;
     p.specialCount = lo.count;
     p.armor = 0;
+    p.fuel = -1;
+    p.jetT = 0;
+    p.air = AIR_MAX;
+    p.drownT = 0;
     this.text(p.x, p.y + 10, 'GO!', '#ffe040');
   }
 
@@ -461,6 +487,7 @@ export class World {
         const amount = dmg * (1 - d / (r + 8)) * 1.3 + 0.6;
         if (this.grid.damage(tx, ty, amount)) {
           destroyed = true;
+          this.flood.push(ty * this.grid.w + tx);
           this.emit({ k: 'debris', x: tx * TILE + 8, y: ty * TILE + 8, t });
         }
       }
@@ -468,6 +495,7 @@ export class World {
     if (destroyed) {
       for (const f of this.grid.findUnsupported(cx, cy, tr + 9)) {
         this.grid.set(f.x, f.y, T.EMPTY);
+        this.flood.push(f.y * this.grid.w + f.x);
         this.debris.push({ id: this.id(), t: f.t, x: f.x * TILE, y: f.y * TILE, vy: 0, dead: false });
       }
       // ladders hanging in the air break off
@@ -501,6 +529,13 @@ export class World {
       p.vx += Math.sign(p.x + p.w / 2 - x || 1) * 220 * k;
       p.vy -= 260 * k;
       if (owner !== 'p') this.hurtPlayer(p, d < r * 0.5 ? 2 : 1);
+    }
+    for (const a of this.allies) {
+      if (a.dead) continue;
+      const d = Math.hypot(a.x + a.w / 2 - x, a.y + a.h / 2 - y);
+      if (d > r + 6) continue;
+      a.vy -= 260 * (1 - d / (r + 6));
+      if (owner !== 'p') hurtAlly(this, a, d < r * 0.5 ? 2 : 1);
     }
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -559,6 +594,7 @@ export class World {
       this.lives++;
       this.sfx('rescue', cx);
       this.text(cx - 16, pr.y - 6, '+1 LIFE', '#60ff60');
+      freePrisoner(this, pr);
       const perma = this.players.find((p) => !p.alive && p.respawnT === Infinity && p.connected);
       if (perma) {
         this.lives--;

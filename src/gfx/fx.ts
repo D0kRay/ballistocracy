@@ -14,6 +14,8 @@ function tex(scene: Phaser.Scene, key: string, w: number, h: number, frames: num
 }
 
 const OUT = '#120c10';
+export const BOOM_SIZE = 80;
+export const BOOM_FRAMES = 12;
 
 export function makeFx(scene: Phaser.Scene): void {
   // stepped radial glow (pixel-art friendly light)
@@ -29,32 +31,77 @@ export function makeFx(scene: Phaser.Scene): void {
       }
   });
 
-  // fireball: 9 frames, 48x48
-  tex(scene, 'boomfx', 48, 48, 9, (c, f, ox) => {
-    const rng = new Rng(9 + f);
-    const t = f / 8;
-    const r = 8 + t * 15;
-    const blobs: [number, number, number][] = [[24, 24, r]];
-    for (let i = 0; i < 7; i++) {
-      const a = rng.range(0, Math.PI * 2);
-      const dd = rng.range(0.3, 0.8) * r;
-      blobs.push([24 + Math.cos(a) * dd, 24 + Math.sin(a) * dd - t * 6, r * rng.range(0.4, 0.7)]);
-    }
-    const hot = ['#ffffff', '#fff6a0', '#ffd040', '#f88820', '#d84010', '#5a3a30', '#3a2a28'];
-    for (let y = 0; y < 48; y++)
-      for (let x = 0; x < 48; x++) {
-        let v = 0;
-        for (const [bx, by, br] of blobs) v = Math.max(v, 1 - Math.hypot(x - bx, y - by) / br);
-        if (v <= 0) continue;
-        const heat = v * (1.25 - t) + (rng.next() - 0.5) * 0.15;
-        if (heat < 0.05 && t < 0.4) continue;
-        let idx = heat > 0.85 ? 0 : heat > 0.65 ? 1 : heat > 0.45 ? 2 : heat > 0.28 ? 3 : heat > 0.12 ? 4 : t > 0.3 ? 5 : 4;
-        if (t > 0.6 && idx < 3) idx += 2;
-        if (t > 0.8) idx = Math.max(idx, 5);
-        if (t > 0.75 && ((x + y) & 1) && heat < 0.2) continue;
-        c.fillStyle = hot[Math.min(6, idx)];
-        c.fillRect(ox + x, y, 1, 1);
+  // explosion: a cluster of round fireballs that cool into grey smoke puffs
+  tex(scene, 'boomfx', BOOM_SIZE, BOOM_SIZE, BOOM_FRAMES, (c, f, ox) => {
+    const rng = new Rng(41);
+    const t = f / (BOOM_FRAMES - 1);
+    const mid = BOOM_SIZE / 2;
+    // chunky 2px blocks
+    const disc = (cx: number, cy: number, r: number, col: string) => {
+      c.fillStyle = col;
+      for (let y = -r; y <= r; y += 2) {
+        const half = Math.round(Math.sqrt(Math.max(0, r * r - y * y)) / 2) * 2;
+        if (half <= 0) continue;
+        const x0 = Math.max(0, Math.round((cx - half) / 2) * 2);
+        const x1 = Math.min(BOOM_SIZE, Math.round((cx + half) / 2) * 2);
+        const yy = Math.round((cy + y) / 2) * 2;
+        if (yy >= 0 && yy < BOOM_SIZE && x1 > x0) c.fillRect(ox + x0, yy, x1 - x0, 2);
       }
+    };
+    const grow = 1 - (1 - t) * (1 - t);
+    const balls = Array.from({ length: 13 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2 + rng.range(-0.3, 0.3);
+      const dist = i === 12 ? 0 : rng.range(0.35, 1);
+      const size = i === 12 ? 20 : rng.range(9, 15);
+      const cool = rng.range(0, 0.32); // how early this ball turns to smoke
+      const heat = 1.25 - t * 1.5 - cool + (i === 12 ? 0.12 : 0);
+      const fade = t > 0.65 ? 1 - ((t - 0.65) / 0.35) * rng.range(0.55, 0.95) : 1;
+      return {
+        x: mid + Math.cos(a) * dist * 24 * (0.35 + grow * 0.65),
+        y: mid + Math.sin(a) * dist * 22 * (0.35 + grow * 0.65) - t * t * 10,
+        r: size * (0.5 + Math.min(1, t * 2.4) * 0.5) * fade,
+        heat,
+      };
+    });
+    if (f === 0) {
+      disc(mid, mid, 22, '#ffd040');
+      disc(mid, mid, 18, '#fff8b0');
+      disc(mid, mid, 12, '#ffffff');
+      return;
+    }
+    // smoke behind, hottest in front
+    for (const b of balls.sort((p, q) => p.heat - q.heat)) {
+      if (b.r < 2) continue;
+      if (b.heat > 0.28) {
+        disc(b.x, b.y, b.r, b.heat > 0.55 ? '#d83808' : '#8c2410');
+        disc(b.x - 1, b.y - 1, b.r * 0.84, b.heat > 0.55 ? '#ff7410' : '#d85010');
+        disc(b.x - b.r * 0.18, b.y - b.r * 0.2, b.r * 0.6, b.heat > 0.55 ? '#ffb81c' : '#ff8c18');
+        if (b.heat > 0.55) disc(b.x - b.r * 0.28, b.y - b.r * 0.3, b.r * 0.34, '#ffec60');
+        if (b.heat > 0.9) disc(b.x - b.r * 0.3, b.y - b.r * 0.32, b.r * 0.16, '#ffffff');
+      } else {
+        disc(b.x, b.y, b.r, '#4a4448');
+        disc(b.x - 1, b.y - 1, b.r * 0.82, '#757076');
+        disc(b.x - b.r * 0.25, b.y - b.r * 0.28, b.r * 0.46, '#a8a2a6');
+        if (b.heat > 0.1) disc(b.x + b.r * 0.2, b.y + b.r * 0.3, b.r * 0.3, '#c85418'); // glowing belly
+      }
+    }
+  });
+
+  // flame streak flung out of a blast (points right)
+  tex(scene, 'streak', 40, 9, 1, (c) => {
+    for (let x = 0; x < 40; x++) {
+      const k = x / 39;
+      const h = Math.max(1, Math.round(k * k * 9));
+      const band = (hh: number, col: string) => {
+        if (hh < 1) return;
+        c.fillStyle = col;
+        c.fillRect(x, 4 - Math.floor(hh / 2), 1, hh);
+      };
+      const tip = x > 36 ? (x - 36) * 2 : 0;
+      band(h - tip, k > 0.35 ? '#ff7c10' : '#c83c08');
+      if (k > 0.45) band(h - 3 - tip, '#ffc020');
+      if (k > 0.65) band(h - 6 - tip, '#fff8a0');
+    }
   });
 
   // alert / lost bubbles
@@ -81,30 +128,53 @@ export function makeFx(scene: Phaser.Scene): void {
   });
 
   // friendly extraction helicopter (faces left), 2 rotor frames
-  tex(scene, 'chopper', 72, 30, 2, (c, f, ox) => {
-    const body = '#4a6a3a';
-    const bl = '#6a8a52';
-    const bd = '#2e4424';
+  tex(scene, 'chopper', 96, 38, 2, (c, f, ox) => {
+    const body = '#5c6a2c';
+    const hi = '#8a9a44';
+    const mid = '#4a5622';
+    const lo = '#2e3814';
+    const metal = '#34343a';
     const R = (x: number, y: number, w: number, h: number, col: string) => {
       c.fillStyle = col;
       c.fillRect(ox + x, y, w, h);
     };
-    // rotor
-    if (f === 0) R(4, 1, 62, 2, '#1a1a1a');
-    else { R(18, 1, 34, 2, '#1a1a1a'); R(28, 0, 14, 1, '#1a1a1a'); }
-    R(33, 3, 4, 5, '#2a2a2a');
-    // tail boom (right side)
-    R(44, 11, 26, 6, OUT); R(45, 12, 24, 4, body); R(45, 12, 24, 1, bl);
-    R(66, 5, 6, 12, OUT); R(67, 6, 4, 10, bl);
-    // body
-    R(8, 7, 40, 17, OUT); R(9, 8, 38, 15, body); R(9, 8, 38, 2, bl); R(9, 20, 38, 3, bd);
-    // cockpit glass (front = left)
-    R(6, 10, 12, 9, OUT); R(7, 11, 10, 6, '#7ad0f0'); R(8, 11, 4, 2, '#e0f8ff');
-    // door + star emblem
-    R(24, 11, 12, 10, bd);
-    R(29, 13, 3, 6, '#f0f0e0'); R(27, 15, 7, 2, '#f0f0e0');
+    // main rotor and mast
+    if (f === 0) { R(2, 2, 76, 2, '#1c1c20'); R(2, 2, 18, 1, '#9a9aa0'); R(60, 2, 18, 1, '#6a6a72'); }
+    else { R(20, 2, 40, 2, '#1c1c20'); R(30, 1, 20, 1, '#6a6a72'); }
+    R(37, 4, 6, 3, OUT); R(39, 0, 2, 7, metal); R(35, 4, 10, 1, '#8a8a92');
+    // engine housing with intake and exhaust
+    R(28, 6, 28, 8, OUT); R(29, 7, 26, 6, mid); R(29, 7, 26, 1, hi);
+    for (let x = 33; x < 44; x += 3) R(x, 9, 2, 3, OUT);
+    R(54, 8, 7, 4, OUT); R(55, 9, 5, 2, '#6a5a50');
+    // tail boom
+    R(52, 14, 36, 8, OUT); R(53, 15, 34, 6, body); R(53, 15, 34, 1, hi); R(53, 19, 34, 2, lo);
+    for (let x = 60; x < 84; x += 8) R(x, 16, 1, 3, mid);
+    // tail fin, stabiliser and tail rotor
+    R(80, 5, 12, 17, OUT); R(82, 6, 8, 15, body); R(82, 6, 8, 1, hi); R(88, 6, 2, 15, lo);
+    R(72, 20, 10, 4, OUT); R(73, 21, 8, 2, mid);
+    R(86, 9, 3, 3, metal);
+    if (f === 0) R(87, 1, 2, 20, '#1c1c20');
+    else { R(78, 10, 18, 2, '#1c1c20'); }
+    // cabin: rounded nose to the left
+    R(10, 11, 48, 20, OUT); R(7, 15, 4, 14, OUT); R(5, 18, 3, 9, OUT);
+    R(11, 12, 46, 18, body); R(8, 16, 3, 12, body); R(6, 19, 2, 7, body);
+    R(11, 12, 46, 2, hi); R(8, 25, 49, 2, mid); R(11, 27, 46, 3, lo);
+    // cockpit glazing with frames
+    R(9, 15, 14, 9, OUT); R(10, 16, 12, 7, '#1c3844'); R(11, 16, 5, 3, '#6ab8d0'); R(11, 16, 2, 2, '#d8f8ff'); R(17, 15, 1, 9, mid);
+    R(7, 25, 6, 3, OUT); R(8, 26, 4, 1, '#6ab8d0');
+    // open side door with a gunner and pintle gun
+    R(26, 15, 16, 13, OUT); R(27, 16, 14, 11, '#181c10');
+    R(31, 18, 5, 4, '#d8955e'); R(31, 17, 5, 2, '#38461c'); R(30, 22, 7, 5, '#46521e'); R(34, 19, 1, 1, OUT);
+    R(22, 23, 14, 2, metal); R(22, 23, 14, 1, '#8a8a92'); R(33, 25, 2, 3, metal);
+    R(42, 15, 4, 13, mid); R(43, 16, 1, 11, hi);
+    // white star, panel lines and rivets
+    R(50, 17, 3, 7, '#f0f0e0'); R(48, 19, 7, 3, '#f0f0e0'); R(51, 20, 1, 1, '#38461c');
+    for (let x = 13; x < 56; x += 4) R(x, 13, 1, 1, lo);
+    R(24, 14, 1, 14, mid); R(47, 14, 1, 14, mid);
+    // rocket pod
+    R(44, 27, 14, 6, OUT); R(45, 28, 12, 4, metal); R(45, 28, 12, 1, '#7a7a82'); R(45, 29, 2, 2, '#d04020');
     // skids
-    R(10, 27, 36, 2, '#1a1a1a'); R(14, 24, 2, 3, '#1a1a1a'); R(40, 24, 2, 3, '#1a1a1a');
+    R(8, 35, 52, 2, '#1c1c20'); R(6, 33, 3, 3, '#1c1c20'); R(17, 30, 2, 5, metal); R(45, 33, 2, 2, metal); R(55, 30, 2, 5, metal);
   });
 }
 

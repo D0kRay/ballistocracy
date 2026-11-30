@@ -24,9 +24,9 @@
   "..........................bbbbbbbbbl.b.............lssddddddldddddddddd...cc.p....l......l.......................................s........s..dddddddd...................",
   "ddddddddddddddd....................l...............l...........l..................l......l..........................g..g.g..g....s........s..dddddddd...................",
   "dddddddddddddddddd.................l...............l...........l...............dddddddddddddddddddddddddddddddddddddd..ddd..dddddddddddddddddddddddddddddddddddddddddddd",
-  "ddddddddddddddddddddddddlddddddddddddddddddplcppddddddddddddddd.....dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-  "ddddddddddddddddddddddddldddddddddddddddddd.....dddddddssssdddd.....dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddddddddddddddddd.................dd.....dddddddssssddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "ddddddddddddddddddddddddlddddddddddddddddddplcppddddddddddddddd.....ddddd~~~~~~ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "ddddddddddddddddddddddddldddddddddddddddddd.....dddddddssssdddd.....ddddd~~~~~~ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddd.................dd.....dddddddssssdddddddddddddd~~~~~~ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "dddddddddddddddddddddddd.................dd.....dddddddssssddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.....xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
  ],
@@ -275,27 +275,10 @@
   },
   {
    "kind": "prop",
-   "type": "acid",
-   "x": 74,
-   "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
-   "x": 75,
-   "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
+   "type": "crate",
    "x": 76,
-   "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
-   "x": 77,
-   "y": 15
+   "y": 18,
+   "item": "shotgun"
   },
   {
    "kind": "scenery",

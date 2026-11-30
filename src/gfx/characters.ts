@@ -23,7 +23,7 @@ function mul(c: Rgb, f: number): Rgb {
     ? [c[0] + (255 - c[0]) * (f - 1), c[1] + (255 - c[1]) * (f - 1), c[2] + (255 - c[2]) * (f - 1)]
     : [c[0] * f, c[1] * f, c[2] * f];
 }
-function mat(h: string, l = 1.28, d = 0.62): Mat {
+function mat(h: string, l = 1.4, d = 0.55): Mat {
   const b = hex(h);
   return { base: b, light: mul(b, l), dark: mul(b, d) };
 }
@@ -104,10 +104,16 @@ function paintBody(c: Canvas, s: CharSpec, p: Pose): { hx: number; hy: number } 
   const armMat = s.sleeves ? M.sleeve : M.skin;
   if (p.arms === 'aim') c.line(10, shY + 1, 15, shY + 3, 3, armMat);
   else if (p.arms === 'up' || p.arms === 'upAlt') c.line(10, shY, p.arms === 'up' ? 9 : 11, shY - 6, 2, armMat);
-  // torso
-  c.rect(7 - bulk, 8 + p.bob, 9 + bulk * 2, 4, M.shirt);
-  c.rect(8 - bulk, 12 + p.bob, 7 + bulk, 2, M.shirt);
+  // torso: broad shoulders and chest tapering to the waist
+  c.rect(6 - bulk, 8 + p.bob, 11 + bulk * 2, 3, M.shirt);
+  c.rect(7 - bulk, 11 + p.bob, 9 + bulk, 2, M.shirt);
+  c.rect(8 - bulk, 13 + p.bob, 7 + bulk, 1, M.shirt);
   c.rect(9 - bulk, 14 + p.bob, 6 + bulk, 2, M.pants); // hips
+  if (!s.sleeves) {
+    // bare deltoids
+    c.rect(6 - bulk, 8 + p.bob, 3, 3, M.skin);
+    c.rect(15 + bulk, 8 + p.bob, 2, 2, M.skin);
+  }
   if (s.vest || s.extra === 'vest') {
     c.rect(9 - bulk, 9 + p.bob, 5 + bulk * 2, 4, M.vest);
   }
@@ -173,7 +179,8 @@ function paintBody(c: Canvas, s: CharSpec, p: Pose): { hx: number; hy: number } 
   let hyy = shY + 3;
   if (p.arms === 'aim') {
     c.line(12, shY, 15, shY + 3, 3, armMat);
-    c.rect(15, shY + 2, 2, 2, M.skin);
+    c.rect(11, shY - 1, 3, 4, armMat); // biceps
+    c.rect(15, shY + 2, 3, 3, M.skin); // fist
   } else if (p.arms === 'up' || p.arms === 'upAlt') {
     const ux = p.arms === 'up' ? 14 : 12;
     c.line(12, shY, ux, shY - 6, 2, armMat);
@@ -338,9 +345,9 @@ function paintBack(c: Canvas, s: CharSpec, f: number): void {
   const hiL = f === 0 ? 0 : 3; // hands reach above the head, alternating
   const hiR = f === 0 ? 3 : 0;
   // arms
-  c.line(8 - bulk, 12, 6 - bulk, hiL + 2, 2, armMat);
+  c.line(8 - bulk, 12, 6 - bulk, hiL + 2, 3, armMat);
   c.rect(5 - bulk, hiL, 3, 2, M.skin);
-  c.line(16 + bulk, 12, 18 + bulk, hiR + 2, 2, armMat);
+  c.line(16 + bulk, 12, 18 + bulk, hiR + 2, 3, armMat);
   c.rect(17 + bulk, hiR, 3, 2, M.skin);
   // legs: one stretched, one bent on a rung
   const lL = f === 0 ? 23 : 21;

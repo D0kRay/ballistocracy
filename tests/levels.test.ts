@@ -60,10 +60,15 @@ describe('campaign opener', () => {
     for (const hero of [0, 1, 2, 3]) {
       const w = new World(levelFromFile(f), [{ pid: 0, hero, name: 'B' }], 30);
       const p = w.players[0];
+      const exit = w.props.find((q) => q.type === 'exit')!;
       let stuck = 0;
       let lastX = 0;
+      let back = false;
       for (let i = 0; i < 60 * 180 && w.status === 'playing'; i++) {
-        let bits = IN.RIGHT | IN.FIRE;
+        // a bot that hops over the extraction vehicle takes another run at it
+        if (p.x > exit.x + 48) back = true;
+        else if (p.x < exit.x - 64) back = false;
+        let bits = (back ? IN.LEFT : IN.RIGHT) | IN.FIRE;
         if (i % 50 < 18) bits |= IN.JUMP;
         stuck = Math.abs(p.x - lastX) < 0.05 ? stuck + 1 : 0;
         lastX = p.x;

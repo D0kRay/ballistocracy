@@ -48,14 +48,25 @@ function botFinishes(f: LevelFile): boolean {
   for (const hero of [0, 2]) {
     const w = new World(levelFromFile(f), [{ pid: 0, hero, name: 'B' }], 30);
     const p = w.players[0];
-    let stuck = 0;
-    let lastX = 0;
+    const exit = w.props.find((q) => q.type === 'exit')!;
+    let best = 0;
+    let since = 0;
+    let back = false;
     for (let i = 0; i < 60 * 240 && w.status === 'playing'; i++) {
       let bits = IN.RIGHT | IN.FIRE;
       if (i % 50 < 18) bits |= IN.JUMP;
-      stuck = Math.abs(p.x - lastX) < 0.05 ? stuck + 1 : 0;
-      lastX = p.x;
-      if (stuck > 40) bits |= IN.UP | IN.JUMP | (i % 90 === 0 ? IN.SPECIAL : 0);
+      if (p.x > exit.x + 48) back = true;
+      else if (p.x < exit.x - 64) back = false;
+      if (back) bits = (bits & ~IN.RIGHT) | IN.LEFT;
+      if (p.x > best + 4) {
+        best = p.x;
+        since = 0;
+      } else since++;
+      // stuck: climb, then try diving under whatever is in the way
+      const phase = since < 90 || back ? 0 : 1 + (Math.floor((since - 90) / 100) % 3);
+      if (phase === 1) bits |= IN.UP | IN.JUMP | (i % 90 === 0 ? IN.SPECIAL : 0);
+      if (phase === 2) bits = IN.DOWN | IN.FIRE | (w.grid.waterAt(p.x + p.w / 2, p.y + p.h / 2) ? IN.RIGHT : 0);
+      if (phase === 3) bits = IN.FIRE | IN.UP | (i % 80 < 30 ? IN.LEFT : IN.RIGHT) | (i % 30 < 20 ? IN.JUMP : 0);
       w.step(DT, new Map([[0, bits]]));
       w.events = [];
     }

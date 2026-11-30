@@ -1,8 +1,10 @@
 import { GRAVITY, MAX_FALL, TILE } from '../config';
 import type { EnemyType } from '../progress/difficulty';
 import { isOneWay, isSolid } from '../world/tiles';
+import { alliesIn, hurtAlly } from './allies';
+import { approach, headUnder, inWater } from './water';
 import { moveBody } from './physics';
-import type { Enemy, Player } from './types';
+import type { Ally, Enemy, Player } from './types';
 import type { World } from './World';
 
 export interface EnemyDef {
@@ -22,15 +24,22 @@ export const ENEMY_DEFS: Record<EnemyType, EnemyDef> = {
   dog: { hp: 1, speed: 40, chase: 118, sight: 160, w: 14, h: 9 },
   drone: { hp: 2, speed: 35, chase: 60, sight: 190, w: 14, h: 8 },
   heavy: { hp: 9, speed: 16, chase: 26, sight: 190, w: 12, h: 15 },
+  fish: { hp: 1, speed: 30, chase: 72, sight: 130, w: 12, h: 8 },
 };
 
-function findTarget(w: World, e: Enemy, range: number): Player | null {
-  let best: Player | null = null;
+/** enemies fight heroes and their freed allies alike */
+type Target = Player | Ally;
+
+function targets(w: World): Target[] {
+  return [...w.players.filter((p) => p.alive && !p.inVehicle), ...w.allies.filter((a) => !a.dead)];
+}
+
+function findTarget(w: World, e: Enemy, range: number): Target | null {
+  let best: Target | null = null;
   let bd = Infinity;
   const ex = e.x + e.w / 2;
   const ey = e.y + 4;
-  for (const p of w.players) {
-    if (!p.alive || p.inVehicle) continue;
+  for (const p of targets(w)) {
     const dx = p.x + p.w / 2 - ex;
     const dy = p.y + p.h / 2 - ey;
     if (Math.abs(dx) > range || Math.abs(dy) > (e.type === 'drone' ? 160 : 72)) continue;
@@ -64,7 +73,7 @@ function ledgeAhead(w: World, e: Enemy): boolean {
   return !isSolid(t) && !isOneWay(t);
 }
 
-function shoot(w: World, e: Enemy, target: Player, speed: number, aimFactor = 0.6): void {
+function shoot(w: World, e: Enemy, target: Target, speed: number, aimFactor = 0.6): void {
   const sx = e.x + e.w / 2 + e.facing * 7;
   const sy = e.y + 6;
   const dx = target.x + target.w / 2 - sx;
@@ -84,6 +93,11 @@ export function updateEnemies(w: World, dt: number): void {
     e.hurtT = Math.max(0, e.hurtT - dt);
     e.cd -= dt;
     e.t -= dt;
+
+    if (e.type === 'fish') {
+      updateFish(w, e, def, dt);
+      continue;
+    }
 
     const target = findTarget(w, e, def.sight);
     const flying = e.type === 'drone';
@@ -120,7 +134,7 @@ export function updateEnemies(w: World, dt: number): void {
         e.state = 'patrol';
         e.burst = 0;
       }
-      const tp = target ?? w.players.find((p) => p.id === e.targetId && p.alive) ?? null;
+      const tp = target ?? targets(w).find((p) => p.id === e.targetId) ?? null;
       if (!tp) {
         e.state = 'patrol';
       } else {
@@ -136,6 +150,14 @@ export function updateEnemies(w: World, dt: number): void {
       const bob = Math.sin(e.animT * 3) * 8;
       e.vy = (e.baseY + bob - e.y) * 3;
       moveBody(e, w.grid, dt, true);
+    } else if (inWater(w, e)) {
+      // soldiers float up, paddle slowly and scramble out at the bank
+      e.vy = approach(e.vy, headUnder(w, e) ? -45 : 12, 600 * dt);
+      if (!headUnder(w, e) && (e.facing > 0 ? e.wallR : e.wallL)) e.vy = -250;
+      const vxWanted = e.vx;
+      e.vx *= 0.55;
+      moveBody(e, w.grid, dt, true);
+      e.vx = vxWanted * 0.9;
     } else {
       e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
       const vxWanted = e.vx;
@@ -147,11 +169,13 @@ export function updateEnemies(w: World, dt: number): void {
     // contact damage
     if ((e.type === 'dog' || e.type === 'bomber') && e.state === 'attack') {
       const p = w.overlapsAnyPlayer(e);
-      if (p) {
+      const ally = p ? undefined : alliesIn(w, e)[0];
+      if (p || ally) {
         if (e.type === 'bomber') {
           w.killEnemy(e);
         } else if (e.cd <= 0) {
-          w.hurtPlayer(p, 1, e.x);
+          if (p) w.hurtPlayer(p, 1, e.x);
+          else if (ally) hurtAlly(w, ally, 1, e.x);
           // bite, then jump back and circle: gives the player a moment to shoot it
           e.cd = 1.6;
           e.vx = -e.facing * 140;
@@ -162,7 +186,55 @@ export function updateEnemies(w: World, dt: number): void {
   }
 }
 
-function attack(w: World, e: Enemy, def: EnemyDef, tp: Player, visible: boolean, dist: number, dt: number): void {
+/** piranhas stay in the water, rush swimmers and bite; stranded ones flop and die */
+function updateFish(w: World, e: Enemy, def: EnemyDef, dt: number): void {
+  const cx = e.x + e.w / 2;
+  const cy = e.y + e.h / 2;
+  if (!w.grid.waterAt(cx, cy)) {
+    e.vy = Math.min(MAX_FALL, e.vy + GRAVITY * dt);
+    if (e.onGround) {
+      e.vy = -90;
+      w.hurtEnemy(e, dt * 0.7, e.x);
+    }
+    moveBody(e, w.grid, dt);
+    return;
+  }
+  const prey = targets(w)
+    .filter((p) => w.grid.waterAt(p.x + p.w / 2, p.y + p.h * 0.55) && Math.hypot(p.x - e.x, p.y - e.y) < def.sight)
+    .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+  if (prey) {
+    const dx = prey.x + prey.w / 2 - cx;
+    const dy = prey.y + prey.h / 2 - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    // back off for a moment after a bite
+    const dir = e.cd > 0.7 ? -0.7 : 1;
+    e.state = 'attack';
+    e.targetId = prey.id;
+    e.vx = approach(e.vx, (dx / d) * def.chase * dir, 300 * dt);
+    e.vy = approach(e.vy, (dy / d) * def.chase * dir, 300 * dt);
+    if (Math.abs(dx) > 3) e.facing = dx * dir > 0 ? 1 : -1;
+  } else {
+    e.state = 'patrol';
+    e.vx = e.facing * def.speed;
+    e.vy = approach(e.vy, Math.sin(e.animT * 2) * 12, 100 * dt);
+  }
+  // never leave the water on purpose
+  if (!w.grid.waterAt(cx + Math.sign(e.vx) * (e.w / 2 + 2), cy)) {
+    if (!prey) e.facing = -e.facing;
+    e.vx = prey ? 0 : e.facing * def.speed;
+  }
+  if (!w.grid.waterAt(cx, cy + Math.sign(e.vy) * (e.h / 2 + 2))) e.vy = 0;
+  moveBody(e, w.grid, dt, true);
+  const hero = w.overlapsAnyPlayer(e);
+  const ally = hero ? undefined : alliesIn(w, e)[0];
+  if ((hero || ally) && e.cd <= 0) {
+    if (hero) w.hurtPlayer(hero, 1, e.x);
+    else if (ally) hurtAlly(w, ally, 1, e.x);
+    e.cd = 1.4;
+  }
+}
+
+function attack(w: World, e: Enemy, def: EnemyDef, tp: Target, visible: boolean, dist: number, dt: number): void {
   const dy = tp.y - e.y;
   switch (e.type) {
     case 'grunt':

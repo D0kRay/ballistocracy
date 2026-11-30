@@ -221,6 +221,7 @@ export class GameScene extends Phaser.Scene {
         pr.y += pr.vy * dt;
       }
       for (const p of this.world.players) if (p.alive) p.animT += dt;
+      for (const a of this.world.allies) a.animT += dt;
       const tl = this.world.grid.drainDirty();
       if (tl.length) this.view.applyTileChanges(tl);
       const lag = this.time.now - this.lastSnapAt;

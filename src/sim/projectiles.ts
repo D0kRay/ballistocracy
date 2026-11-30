@@ -1,7 +1,9 @@
 import { GRAVITY, TILE } from '../config';
+import { hurtAlly } from './allies';
 import { pointIn, segmentHits } from './physics';
 import type { Projectile } from './types';
 import { hurtBoss, bossHitboxes } from './boss';
+import { WATER_GRAVITY, dragProjectile } from './water';
 import type { World } from './World';
 
 const GRAV: Partial<Record<Projectile['type'], number>> = {
@@ -25,11 +27,16 @@ export function updateProjectiles(w: World, dt: number): void {
         pr.stuck = false;
       } else continue;
     }
+    const wet = w.grid.waterAt(pr.x, pr.y);
     const g = GRAV[pr.type];
-    if (g) pr.vy += GRAVITY * g * dt;
+    if (g) pr.vy += GRAVITY * g * (wet ? WATER_GRAVITY : 1) * dt;
     if (pr.type === 'missile') steerMissile(w, pr, dt);
     if (pr.type === 'flame') {
       pr.vx *= 1 - 2.2 * dt;
+    }
+    if (wet) {
+      dragProjectile(w, pr, dt);
+      if (pr.dead) continue;
     }
 
     const nx = pr.x + pr.vx * dt;
@@ -45,6 +52,7 @@ export function updateProjectiles(w: World, dt: number): void {
     } else {
       pr.x = nx;
       pr.y = ny;
+      if (!wet && pr.type !== 'flame' && w.grid.waterAt(nx, ny)) w.emit({ k: 'splash', x: nx, y: ny, n: 4 });
     }
 
     if (pr.x < -20 || pr.x > w.levelW + 20 || pr.y > w.levelH + 40 || pr.y < -300) {
@@ -179,6 +187,14 @@ function hitEntities(w: World, pr: Projectile): void {
       if (explosive) return detonate(w, pr);
       if (p.inv > 0) continue;
       w.hurtPlayer(p, pr.dmg, pr.x - pr.vx);
+      pr.dead = true;
+      return;
+    }
+    for (const a of w.allies) {
+      if (a.dead || !pointIn(pr.x, pr.y, a)) continue;
+      if (explosive) return detonate(w, pr);
+      if (a.inv > 0) continue;
+      hurtAlly(w, a, pr.dmg, pr.x - pr.vx);
       pr.dead = true;
       return;
     }

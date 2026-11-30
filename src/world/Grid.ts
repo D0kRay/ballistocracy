@@ -93,6 +93,10 @@ export class Grid {
     return isLadder(this.get(Math.floor(px / TILE), Math.floor(py / TILE)));
   }
 
+  waterAt(px: number, py: number): boolean {
+    return this.get(Math.floor(px / TILE), Math.floor(py / TILE)) === T.WATER;
+  }
+
   /** returns true if the tile got destroyed */
   damage(x: number, y: number, amount: number): boolean {
     const t = this.get(x, y);
