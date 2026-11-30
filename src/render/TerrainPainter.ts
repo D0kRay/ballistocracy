@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TILE } from '../config';
 import { Rng, hash2 } from '../core/rng';
 import { shade } from '../gfx/SpriteForge';
+import { PAT, capStyle, decorate, hangStyle, hexRgb, type CapStyle, type HangStyle, type Pattern, type Rgb } from './terrainStyle';
 import type { Biome } from '../world/biomes';
 import type { Grid } from '../world/Grid';
 import { T, isSolid } from '../world/tiles';
@@ -13,18 +14,10 @@ import { T, isSolid } from '../world/tiles';
 // darkens smoothly with depth. Man-made blocks still come from the tilemap.
 
 const CHUNK_T = 32; // tiles per canvas chunk
-const PAT = 128; // pattern size (px), tileable
 const OUTLINE: [number, number, number] = [18, 12, 16];
-
-type Rgb = [number, number, number];
 
 export function isNatural(t: number): boolean {
   return t === T.DIRT || t === T.STONE || t === T.BEDROCK;
-}
-
-function hexRgb(h: string): Rgb {
-  const n = parseInt(h.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /** tileable value noise */
@@ -46,7 +39,7 @@ function wrapNoise(rng: Rng, cell: number): (x: number, y: number) => number {
 }
 
 /** a 128x128 tileable material pattern: base tones + chunky clods/boulders */
-function makePattern(seed: number, base: string, dark: string, light: string, clods: number, clodR: [number, number], boulder: boolean): Uint8ClampedArray {
+function makePattern(seed: number, base: string, dark: string, light: string, clods: number, clodR: [number, number], boulder: boolean): Pattern {
   const rng = new Rng(seed);
   const out = new Uint8ClampedArray(PAT * PAT * 3);
   const n1 = wrapNoise(rng, 32);
@@ -96,32 +89,7 @@ function makePattern(seed: number, base: string, dark: string, light: string, cl
       out[i + 1] = out[j + 1];
       out[i + 2] = out[j + 2];
     }
-  return out;
-}
-
-/** clumps of moss and hanging growth worked into a material pattern */
-function addMoss(pat: Uint8ClampedArray, seed: number, col: string, count: number): void {
-  const rng = new Rng(seed);
-  const tones = [hexRgb(shade(col, 0.5)), hexRgb(shade(col, 0.72)), hexRgb(col)];
-  const block = (x: number, y: number, c: Rgb) => {
-    for (let dy = 0; dy < 2; dy++)
-      for (let dx = 0; dx < 2; dx++) {
-        const i = ((y + dy + PAT) % PAT) * PAT * 3 + ((x + dx + PAT) % PAT) * 3;
-        pat[i] = c[0];
-        pat[i + 1] = c[1];
-        pat[i + 2] = c[2];
-      }
-  };
-  for (let k = 0; k < count; k++) {
-    const cx = rng.int(0, PAT / 2 - 1) * 2;
-    const cy = rng.int(0, PAT / 2 - 1) * 2;
-    const half = rng.int(1, 4);
-    for (let x = -half; x <= half; x++) {
-      block(cx + x * 2, cy, tones[x < 0 ? 2 : 1]);
-      const drop = rng.int(0, 3);
-      for (let y = 1; y <= drop; y++) block(cx + x * 2, cy + y * 2, tones[y === drop ? 0 : 1]);
-    }
-  }
+  return { px: out, glow: new Uint8Array(PAT * PAT) };
 }
 
 export class TerrainPainter {
@@ -130,14 +98,11 @@ export class TerrainPainter {
   private biome: Biome;
   private scene: Phaser.Scene;
   private chunks: { tex: Phaser.Textures.CanvasTexture; img: Phaser.GameObjects.Image; data: ImageData; dirty: boolean }[] = [];
-  private pats: Record<string, Uint8ClampedArray> = {};
+  private pats: Record<string, Pattern> = {};
   private depth: Float32Array;
-  private grassTop: Rgb;
-  private grassDark: Rgb;
-  private grassLight: Rgb;
+  private cap: CapStyle;
+  private hang: HangStyle;
   private rootCol: Rgb;
-  private snow: boolean;
-  private lush: boolean;
   private seedJ: number;
 
   constructor(scene: Phaser.Scene, grid: Grid, back: Uint8Array, biome: Biome, seed: number) {
@@ -151,17 +116,10 @@ export class TerrainPainter {
     this.pats.stone = makePattern(23, b.rock, shade(b.rock, 0.5), shade(b.rock, 1.4), 40, [4, 9], true);
     this.pats.bedrock = makePattern(37, shade(b.dirtDark, 0.45), shade(b.dirtDark, 0.25), shade(b.dirtDark, 0.7), 30, [3, 7], true);
     this.pats.backEarth = makePattern(51, shade(b.dirtDark, 0.42), shade(b.dirtDark, 0.28), shade(b.dirtDark, 0.55), 40, [2, 5], false);
-    this.lush = b.id === 'jungle';
-    if (this.lush) {
-      addMoss(this.pats.dirt, 5, shade(b.topDark, 0.85), 38);
-      addMoss(this.pats.stone, 9, b.topDark, 46);
-      addMoss(this.pats.backEarth, 13, shade(b.topDark, 0.42), 20);
-    }
-    this.grassTop = hexRgb(b.top);
-    this.grassDark = hexRgb(b.topDark);
-    this.grassLight = hexRgb(shade(b.top, 1.3));
+    decorate(b, { dirt: this.pats.dirt, stone: this.pats.stone, back: this.pats.backEarth });
+    this.cap = capStyle(b);
+    this.hang = hangStyle(b);
     this.rootCol = hexRgb(b.vines ?? shade(b.dirtDark, 0.6));
-    this.snow = b.id === 'snow';
     this.depth = new Float32Array(grid.w * grid.h);
 
     const nChunks = Math.ceil(grid.w / CHUNK_T);
@@ -324,8 +282,7 @@ export class TerrainPainter {
       this.solidAny(tx - 1, ty - 1) && this.solidAny(tx + 1, ty - 1) && this.solidAny(tx - 1, ty + 1) && this.solidAny(tx + 1, ty + 1);
     const pat = t === T.STONE ? this.pats.stone : t === T.BEDROCK ? this.pats.bedrock : this.pats.dirt;
     const upExposed = natural && !this.solidAny(tx, ty - 1) && ty > 0;
-    const grassy = upExposed && t === T.DIRT && this.openSky(tx, ty);
-    const dnExposed = natural && !this.solidAny(tx, ty + 1) && ty + 1 < g.h;
+    const grassy = upExposed && this.capped(t) && this.openSky(tx, ty);
 
     for (let ly = 0; ly < TILE; ly++)
       for (let lx = 0; lx < TILE; lx++) {
@@ -336,18 +293,18 @@ export class TerrainPainter {
         if (!covered) {
           // empty here: earth back wall or transparent; grass blades from below are drawn later
           if (backEarth && !isSolid(t)) {
-            const p = this.pats.backEarth;
-            const k = 0.85 + Math.min(1, this.depthAt(wx, wy) / 4) * -0.25;
+            const p = this.pats.backEarth.px;
+            const k = this.pats.backEarth.glow[pi / 3] ? 1 : 0.85 + Math.min(1, this.depthAt(wx, wy) / 4) * -0.25;
             this.put(wx, wy, p[pi] * k, p[pi + 1] * k, p[pi + 2] * k);
           } else this.put(wx, wy, 0, 0, 0, 0);
           continue;
         }
-        let r = pat[pi];
-        let gg = pat[pi + 1];
-        let b = pat[pi + 2];
-        // smooth depth shading
+        let r = pat.px[pi];
+        let gg = pat.px[pi + 1];
+        let b = pat.px[pi + 2];
+        // smooth depth shading (glowing veins stay bright)
         const dep = this.depthAt(wx, wy);
-        const k = 1 - Math.min(1, Math.max(0, dep - 0.5) / 2.6) * 0.58;
+        const k = 1 - Math.min(1, Math.max(0, dep - 0.5) / 2.6) * (pat.glow[pi / 3] ? 0.25 : 0.58);
         r *= k;
         gg *= k;
         b *= k;
@@ -361,17 +318,13 @@ export class TerrainPainter {
             gg = Math.min(255, gg * 1.3);
             b = Math.min(255, b * 1.3);
           }
-          // grass / snow cap
+          // grass / snow / asphalt cap
           if (grassy && !edge) {
-            // thick lumpy cap with a lit rim, darker underside and drips down the face
-            const drip = this.lush && hash2(Math.floor(wx / 2) + 5, ty * 3) % 5 === 0 ? 2 + (hash2(Math.floor(wx / 2), 41) % 4) : 0;
-            const capH = (this.snow || this.lush ? 5 : 3) + (hash2(Math.floor(wx / 3) + 17, 3) % 3) + drip;
-            if (ly < capH) {
-              const c = ly < 3 ? this.grassLight : ly >= capH - 2 ? this.grassDark : hash2(wx >> 1, wy >> 1) % 6 === 0 ? this.grassDark : this.grassTop;
-              [r, gg, b] = c;
-            } else if (ly === capH) {
-              [r, gg, b] = OUTLINE;
-            } else if (ly === capH + 1) {
+            // thick cap with a lit rim, darker underside and drips down the face
+            const capH = this.cap.height(wx, ty);
+            if (ly < capH) [r, gg, b] = hexRgb(this.cap.color(wx, wy, ly, capH));
+            else if (ly === capH) [r, gg, b] = OUTLINE;
+            else if (ly === capH + 1) {
               r *= 0.55;
               gg *= 0.55;
               b *= 0.55;
@@ -383,22 +336,9 @@ export class TerrainPainter {
 
   }
 
-  /** a swaying stem with leaf pairs, drawn only into open air */
-  private vine(x: number, y: number, len: number, h: number): void {
-    const dot = (wx: number, wy: number, c: Rgb, k: number) => {
-      if (!this.inside(wx, wy)) this.put(wx, wy, c[0] * k, c[1] * k, c[2] * k);
-    };
-    for (let i = 0; i < len; i++) {
-      const wx = x + Math.round(Math.sin((i + (h % 7)) * 0.35) * 1.2);
-      dot(wx, y + i, this.rootCol, 0.75);
-      if ((i + h) % 5 === 0 || i === len - 1) {
-        const side = (i + h) % 2 ? 1 : -1;
-        dot(wx + side, y + i, this.grassTop, 1);
-        dot(wx + side * 2, y + i, this.grassTop, 1);
-        dot(wx + side, y + i + 1, this.grassDark, 1);
-        dot(wx + side * 2, y + i - 1, this.grassLight, 1);
-      }
-    }
+  /** which natural tiles grow a cap (snow settles on rock too) */
+  private capped(t: number): boolean {
+    return t === T.DIRT || (t === T.STONE && this.biome.id === 'snow');
   }
 
   private paintOverlay(tx: number, ty: number): void {
@@ -407,38 +347,45 @@ export class TerrainPainter {
     if (!isNatural(t)) return;
     const ox = tx * TILE;
     const oy = ty * TILE;
-    const grassy = t === T.DIRT && !this.solidAny(tx, ty - 1) && ty > 0 && this.openSky(tx, ty);
+    const grassy = this.capped(t) && !this.solidAny(tx, ty - 1) && ty > 0 && this.openSky(tx, ty);
     const dnExposed = !this.solidAny(tx, ty + 1) && ty + 1 < g.h;
-    // grass blades poking up into the air above, roots hanging below
-    if (grassy) {
+    // blades, drifts or embers poking up into the air above
+    const tuft = this.cap.tuft;
+    if (grassy && tuft.every) {
+      const body = hexRgb(tuft.color);
+      const tip = hexRgb(tuft.tip);
       for (let lx = 0; lx < TILE; lx++) {
         const wx = ox + lx;
         const h = hash2(wx * 7 + 3, ty * 13);
-        if (h % 3 !== 0) continue;
-        const len = (this.lush ? 2 : 1) + (h % 4);
+        if (h % tuft.every !== 0) continue;
+        const len = tuft.base + ((h >> 4) % tuft.len);
         for (let k = 1; k <= len; k++) {
           const wy = oy - k + (this.inside(wx, oy) ? 0 : 1);
           if (this.inside(wx, wy)) continue;
-          const c = k === len ? this.grassLight : this.grassTop;
+          const c = k === len ? tip : body;
           this.put(wx, wy, c[0], c[1], c[2]);
         }
       }
     }
-    if (this.lush) {
-      // vines down cliff faces (from grassy lips) and under overhangs
-      if (grassy) {
-        for (const side of [-1, 1]) {
-          if (this.solidAny(tx + side, ty)) continue;
-          const h = hash2(tx * 19 + side, ty * 29);
-          this.vine(side < 0 ? ox - 1 : ox + TILE, oy + 1, 10 + (h % 18), h);
-          if (h % 2) this.vine(side < 0 ? ox - 3 : ox + TILE + 2, oy + 3, 5 + (h % 9), h >> 3);
-        }
+    // vines, icicles, cables, chains... below lips and overhangs, drawn only into open air
+    const dot = (wx: number, wy: number, col: string) => {
+      if (this.inside(wx, wy)) return;
+      const c = hexRgb(col);
+      this.put(wx, wy, c[0], c[1], c[2]);
+    };
+    const hang = this.hang;
+    if (grassy && hang.lips) {
+      for (const side of [-1, 1]) {
+        if (this.solidAny(tx + side, ty)) continue;
+        const h = hash2(tx * 19 + side, ty * 29);
+        hang.draw(dot, side < 0 ? ox - 1 : ox + TILE, oy + 1, hang.min + 4 + (h % hang.range), h);
+        if (h % 2) hang.draw(dot, side < 0 ? ox - 4 : ox + TILE + 3, oy + 3, hang.min + (h % 8), h >> 3);
       }
-      if (dnExposed) {
-        for (let i = 0; i < 2; i++) {
-          const h = hash2(tx * 43 + i * 7, ty * 11);
-          if (h % 3 === 0) this.vine(ox + 2 + (h % 12), oy + TILE - 1, 6 + (h % 20), h >> 2);
-        }
+    }
+    if (dnExposed) {
+      for (let i = 0; i < 2; i++) {
+        const h = hash2(tx * 43 + i * 7, ty * 11);
+        if (h % hang.every === 0) hang.draw(dot, ox + 2 + i * 7 + (h % 5), oy + TILE - 1, hang.min + (h % hang.range), h >> 2);
       }
     }
     if (dnExposed && t === T.DIRT) {

@@ -314,7 +314,7 @@ function structure(ctx: CanvasRenderingContext2D, ox: number, mask: number, rng:
       return;
     }
     case 'concrete': {
-      const c = '#7a7476';
+      const c = '#8a82a4';
       px(ctx, ox, 0, c, TILE, TILE);
       for (let i = 0; i < 14; i++) px(ctx, ox + rng.int(0, 15), rng.int(0, 15), shade(c, rng.range(0.85, 1.12)));
       px(ctx, ox, 0, shade(c, 0.6), TILE, 1);
@@ -324,7 +324,12 @@ function structure(ctx: CanvasRenderingContext2D, ox: number, mask: number, rng:
         for (let y = 0; y < 10; y++) { px(ctx, ox + x, y + 3, '#2a2628'); x += rng.int(-1, 1); }
       }
       if (rng.chance(0.4)) px(ctx, ox + rng.int(2, 10), 10, '#5a3a2a', 4, 6);
-      if (rng.chance(0.3)) { px(ctx, ox + 3, 4, '#2a2a3a', 10, 7); px(ctx, ox + 4, 5, '#d8c070', 3, 2); }
+      if (rng.chance(0.3)) { px(ctx, ox + 3, 4, '#2a2a3a', 10, 7); px(ctx, ox + 4, 5, '#ffd860', 3, 2); }
+      else if (rng.chance(0.3)) {
+        // sprayed tag
+        const tag = rng.pick(['#ff3c90', '#30e8ff', '#70ff60']);
+        for (let x = 0; x < 9; x += 2) px(ctx, ox + 3 + x, 6 + rng.int(0, 4), tag, 2, 2);
+      }
       edges(ctx, ox, mask, c, null, rng, false);
       return;
     }

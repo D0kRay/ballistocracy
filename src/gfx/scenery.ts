@@ -91,6 +91,29 @@ function cluster(c: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, 
   }
 }
 
+/** tiered fir with jagged boughs and clumps of snow */
+function firTree(c: CanvasRenderingContext2D, rng: Rng, w: number, h: number, tiers: number, snowy: boolean): void {
+  const mid = w / 2;
+  R(c, mid - 2, h - 14, 5, 14, '#7a4a28');
+  R(c, mid - 2, h - 14, 1, 14, '#b07444');
+  const th = Math.round((h - 10) / tiers) + 5;
+  for (let k = tiers - 1; k >= 0; k--) {
+    const y0 = 2 + k * (th - 5);
+    const half = 3 + ((k + 1) / tiers) * (mid - 4);
+    for (let y = 0; y < th; y++) {
+      const hw = Math.round(2 + (y / th) * half);
+      R(c, mid - hw, y0 + y, hw * 2, 1, y > th - 4 ? '#14503c' : '#218050');
+      R(c, mid - hw, y0 + y, Math.max(1, hw / 2), 1, '#34ac60');
+      if (snowy && y < 4) R(c, mid - hw, y0 + y, hw * 2, 1, y === 3 ? '#a8d0f8' : '#ffffff');
+    }
+    // hanging bough tips
+    for (let x = mid - half; x <= mid + half - 2; x += 5) {
+      R(c, x, y0 + th, 2, rng.int(1, 3), '#14503c');
+      if (snowy) R(c, x, y0 + th - 3, rng.int(2, 4), 2, '#ffffff');
+    }
+  }
+}
+
 function defs(b: Biome): Record<string, Def> {
   const leaf = b.id === 'desert' ? '#5a9a3a' : b.id === 'snow' ? '#2e5a4a' : b.top;
   const bark = '#6a4428';
@@ -165,16 +188,30 @@ function defs(b: Biome): Record<string, Def> {
       },
     },
     cactus: {
-      w: 18, h: 32, draw: (c) => {
-        const g = '#4a8a3a';
-        R(c, 7, 2, 5, 30, g);
-        R(c, 7, 2, 1, 30, shade(g, 1.3));
-        R(c, 11, 2, 1, 30, shade(g, 0.6));
-        R(c, 2, 12, 5, 3, g);
-        R(c, 2, 6, 3, 9, g);
-        R(c, 12, 16, 4, 3, g);
-        R(c, 13, 9, 3, 10, g);
-        for (let y = 4; y < 30; y += 4) R(c, 9, y, 1, 1, '#f0e8a0');
+      w: 30, h: 46, draw: (c, rng) => {
+        const g = '#3ca040';
+        // ribbed column with rounded top
+        const limb = (x: number, y: number, w: number, h: number) => {
+          R(c, x, y + 2, w, h - 2, g);
+          R(c, x + 1, y, w - 2, 3, g);
+          R(c, x + 1, y + 1, 2, h - 2, '#8ce060');
+          R(c, x + w - 3, y + 2, 2, h - 2, '#1c6434');
+          for (let yy = y + 4; yy < y + h - 2; yy += 5) {
+            R(c, x + Math.floor(w / 2), yy, 1, 2, '#fff4b0');
+            R(c, x, yy + 2, 1, 1, '#fff4b0');
+          }
+        };
+        limb(11, 4, 9, 42);
+        R(c, 5, 24, 7, 6, g);
+        limb(3, 13, 6, 17);
+        R(c, 19, 32, 7, 6, g);
+        limb(21, 18, 6, 20);
+        for (const [x, y] of [[15, 3], [5, 12], [24, 17]]) {
+          if (!rng.chance(0.75)) continue;
+          R(c, x - 2, y - 1, 5, 3, '#ff3c8c');
+          R(c, x - 1, y - 2, 3, 2, '#ff8cc0');
+          R(c, x, y - 1, 1, 1, '#ffe040');
+        }
       },
     },
     bones: {
@@ -200,27 +237,10 @@ function defs(b: Biome): Record<string, Def> {
       },
     },
     pine: {
-      w: 30, h: 54, draw: (c) => {
-        R(c, 13, 40, 4, 14, bark);
-        for (let k = 0; k < 5; k++) {
-          const y0 = 4 + k * 8;
-          for (let y = 0; y < 12; y++) {
-            const hw = 2 + y * (0.6 + k * 0.12);
-            R(c, 15 - hw, y0 + y, hw * 2, 1, y > 8 ? shade('#2e5a3e', 0.7) : '#2e5a3e');
-            if (b.id === 'snow' && y < 3) R(c, 15 - hw, y0 + y, hw * 2, 1, '#f0f4ff');
-          }
-        }
-      },
+      w: 38, h: 66, draw: (c, rng) => firTree(c, rng, 38, 66, 5, b.id === 'snow'),
     },
     pine_small: {
-      w: 20, h: 32, draw: (c) => {
-        R(c, 9, 24, 3, 8, bark);
-        for (let k = 0; k < 3; k++)
-          for (let y = 0; y < 10; y++) {
-            const hw = 1 + y * 0.7;
-            R(c, 10 - hw, 2 + k * 7 + y, hw * 2, 1, b.id === 'snow' && y < 2 ? '#f0f4ff' : '#2e5a3e');
-          }
-      },
+      w: 24, h: 40, draw: (c, rng) => firTree(c, rng, 24, 40, 3, b.id === 'snow'),
     },
     lamp: {
       w: 16, h: 50, draw: (c) => {

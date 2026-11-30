@@ -3,7 +3,8 @@ import { VIEW_H, VIEW_W } from '../config';
 import { IN } from '../core/input';
 import { menuPlaylist, music } from '../audio/Music';
 import { playSfx, toggleMute } from '../audio/Sfx';
-import { PARALLAX_H, makeParallax } from '../gfx/parallax';
+import { PARALLAX_H, makeParallax, type Anchor } from '../gfx/parallax';
+import { Ambience } from '../render/Ambience';
 import { controlsHelp, getInput } from '../input/InputManager';
 import type { TouchLabels } from '../input/TouchControls';
 import { setNet } from '../net/NetSession';
@@ -21,6 +22,7 @@ export class MenuScene extends Phaser.Scene {
   private texts: Phaser.GameObjects.BitmapText[] = [];
   private sel = 0;
   private bgs: Phaser.GameObjects.TileSprite[] = [];
+  private ambience!: Ambience;
   private help!: Phaser.GameObjects.BitmapText;
   private showHelp = false;
   private t = 0;
@@ -39,8 +41,10 @@ export class MenuScene extends Phaser.Scene {
     this.texts = [];
     this.heroes = [];
     const biome = BIOMES[Math.floor(Math.random() * BIOMES.length)];
-    this.bgs = makeParallax(this, biome).map((k, i) => this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setDepth(i).setTileScale(VIEW_H / PARALLAX_H, VIEW_H / PARALLAX_H));
-    this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000, 0.35).setOrigin(0).setDepth(5);
+    const anchors: Anchor[] = [];
+    this.bgs = makeParallax(this, biome, 0, false, anchors).map((k, i) => this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setDepth(i).setTileScale(VIEW_H / PARALLAX_H, VIEW_H / PARALLAX_H));
+    this.ambience = new Ambience(this, biome, this.bgs, anchors, false);
+    this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000, 0.18).setOrigin(0).setDepth(5);
 
     const title = this.add.bitmapText(VIEW_W / 2, 30, 'pix', 'BALLISTOCRACY').setOrigin(0.5).setScale(4).setDepth(10).setTint(0xffd040);
     this.add.bitmapText(VIEW_W / 2 + 2, 32, 'pix', 'BALLISTOCRACY').setOrigin(0.5).setScale(4).setDepth(9).setTint(0x801010);

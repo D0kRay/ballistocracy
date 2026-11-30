@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { TILE, VIEW_H, VIEW_W } from '../config';
 import { hash2 } from '../core/rng';
 import { CHAR_H, FRAME, HAND, WEAPON_ANCHOR, ensureHands } from '../gfx/characters';
-import { PARALLAX_H, makeParallax } from '../gfx/parallax';
+import { PARALLAX_H, makeParallax, type Anchor } from '../gfx/parallax';
+import { Ambience } from './Ambience';
 import { HERO_COLORS, shade } from '../gfx/SpriteForge';
 import { BOOM_FRAMES } from '../gfx/fx';
 import { BACK, DECOR_RAIL, DECOR_STALACTITE, EDGE, makeBackTiles, makeDecor, makeTiles, tileFrame } from '../gfx/terrain';
@@ -71,6 +72,7 @@ export class WorldRenderer {
   private scene: Phaser.Scene;
   private world: World;
   private bg: Phaser.GameObjects.TileSprite[] = [];
+  private ambience: Ambience;
   private map!: Phaser.Tilemaps.Tilemap;
   private layer!: Phaser.Tilemaps.TilemapLayer;
   private backLayer!: Phaser.Tilemaps.TilemapLayer;
@@ -106,7 +108,8 @@ export class WorldRenderer {
     ensureHands();
     const b = world.biome;
     const tod = world.level.plan.tod ?? 'day';
-    const keys = makeParallax(scene, biomeAt(b, tod), world.level.plan.seed % 9973, tod === 'night');
+    const anchors: Anchor[] = [];
+    const keys = makeParallax(scene, biomeAt(b, tod), world.level.plan.seed % 9973, tod === 'night', anchors);
     if (tod !== 'day') {
       // multiply grade over the whole world; lights are drawn above it so they pop
       scene.add.rectangle(0, 0, VIEW_W, VIEW_H, tod === 'night' ? (b.id === 'volcano' ? 0xd0a098 : 0x8c98cc) : 0xffd0b4).setOrigin(0).setScrollFactor(0).setDepth(89).setBlendMode(Phaser.BlendModes.MULTIPLY);
@@ -118,6 +121,7 @@ export class WorldRenderer {
       ts.setTileScale(s, s);
       this.bg.push(ts);
     });
+    this.ambience = new Ambience(scene, b, this.bg, anchors, tod === 'night');
     this.tilesKey = makeTiles(scene, b);
     this.buildMap();
     this.buildScenery();
@@ -126,7 +130,7 @@ export class WorldRenderer {
     this.gfx = scene.add.graphics().setDepth(20);
     this.fxTop = scene.add.graphics().setDepth(21);
     this.weather = scene.add.graphics().setDepth(19).setScrollFactor(0);
-    if (tod === 'dusk') this.embers = scene.add.graphics().setDepth(19.5).setScrollFactor(0);
+    if (tod === 'dusk' || b.id === 'volcano') this.embers = scene.add.graphics().setDepth(19.5).setScrollFactor(0);
     // subtle vignette + biome haze for depth
     const vg = scene.add.graphics().setScrollFactor(0).setDepth(90);
     for (let i = 0; i < 6; i++) {
@@ -500,6 +504,7 @@ export class WorldRenderer {
       b.tilePositionX = (w.cam.x * PARALLAX[i]) / b.tileScaleX;
       b.y = i === 0 ? 0 : -(w.cam.y - (w.levelH - VIEW_H)) * PARALLAX[i] * 0.4;
     });
+    this.ambience.update(dt);
 
     this.seen.clear();
     const g = this.gfx;
@@ -999,7 +1004,7 @@ export class WorldRenderer {
     this.lights = this.lights.filter((l) => l.r > 60 && (l.a -= dt * 4) > 0);
   }
 
-  /** glowing embers drifting up through the sunset */
+  /** glowing embers drifting up through sunsets and over the volcano */
   private drawEmbers(): void {
     const g = this.embers;
     if (!g) return;
