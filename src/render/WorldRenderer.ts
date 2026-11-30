@@ -4,7 +4,8 @@ import { hash2 } from '../core/rng';
 import { CHAR_H, FRAME, HAND, WEAPON_ANCHOR, ensureHands } from '../gfx/characters';
 import { PARALLAX_H, makeParallax } from '../gfx/parallax';
 import { HERO_COLORS, shade } from '../gfx/SpriteForge';
-import { BACK, DECOR_FRAMES, EDGE, makeBackTiles, makeDecor, makeTiles, tileFrame } from '../gfx/terrain';
+import { BOOM_FRAMES } from '../gfx/fx';
+import { BACK, DECOR_RAIL, DECOR_STALACTITE, EDGE, makeBackTiles, makeDecor, makeTiles, tileFrame } from '../gfx/terrain';
 import { SCENERY_ANIMATED, SCENERY_GLOW, SCENERY_TILED, makeScenery } from '../gfx/scenery';
 import type { GameEvent } from '../sim/types';
 import type { World } from '../sim/World';
@@ -83,6 +84,7 @@ export class WorldRenderer {
   private smokeG: Phaser.GameObjects.Graphics;
   private fxTop: Phaser.GameObjects.Graphics;
   private weather: Phaser.GameObjects.Graphics;
+  private embers?: Phaser.GameObjects.Graphics;
   private texts: { obj: Phaser.GameObjects.BitmapText; life: number }[] = [];
   private bubbles: { obj: Phaser.GameObjects.Image; life: number }[] = [];
   private fires: Fire[] = [];
@@ -124,6 +126,7 @@ export class WorldRenderer {
     this.gfx = scene.add.graphics().setDepth(20);
     this.fxTop = scene.add.graphics().setDepth(21);
     this.weather = scene.add.graphics().setDepth(19).setScrollFactor(0);
+    if (tod === 'dusk') this.embers = scene.add.graphics().setDepth(19.5).setScrollFactor(0);
     // subtle vignette + biome haze for depth
     const vg = scene.add.graphics().setScrollFactor(0).setDepth(90);
     for (let i = 0; i < 6; i++) {
@@ -282,9 +285,13 @@ export class WorldRenderer {
       else this.decorLayer.removeTileAt(x, y);
       return;
     }
-    if (g.get(x, y) === T.EMPTY && (below === T.DIRT || below === T.STONE)) {
+    // plank decks of three or more tiles get a rope rail
+    const deck = (dx: number) => g.get(x + dx, y + 1) === T.PLATFORM;
+    if (g.get(x, y) === T.EMPTY && deck(0) && ((deck(-1) && deck(1)) || (deck(-1) && deck(-2)) || (deck(1) && deck(2)))) {
+      this.decorLayer.putTileAt(GID_DECOR + DECOR_RAIL, x, y);
+    } else if (g.get(x, y) === T.EMPTY && (below === T.DIRT || below === T.STONE)) {
       const h = hash2(x * 3 + 1, y * 7 + 5) % 100;
-      const f = h < 22 ? h % 4 : h < 29 ? 4 : h < 34 ? 5 : h < 38 ? 6 : h < 40 ? DECOR_FRAMES - 1 : -1;
+      const f = h < 22 ? h % 4 : h < 29 ? 4 : h < 34 ? 5 : h < 38 ? 6 : h < 40 ? DECOR_STALACTITE : -1;
       if (f >= 0) this.decorLayer.putTileAt(GID_DECOR + f, x, y);
       else this.decorLayer.removeTileAt(x, y);
     } else this.decorLayer.removeTileAt(x, y);
@@ -322,6 +329,8 @@ export class WorldRenderer {
         continue;
       }
       for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) this.refreshTile(x + dx, y + dy, dx === 0 && dy === 0);
+      // rope rails depend on neighbours two tiles away
+      for (let dx = -2; dx <= 2; dx++) this.refreshDecor(x + dx, y - 1);
       if (changes[k + 1] === T.EMPTY) this.eraseDecal(x * TILE, y * TILE);
       this.painter.repaint(x, y);
     }
@@ -358,15 +367,16 @@ export class WorldRenderer {
   handle(e: GameEvent): void {
     switch (e.k) {
       case 'boom': {
-        const fb = this.scene.add.sprite(e.x, e.y, 'boomfx', 0).setDepth(18).setScale(Math.max(0.6, e.r / 20));
-        fb.setRotation(Math.floor(Math.random() * 4) * (Math.PI / 2));
+        const fb = this.scene.add.sprite(e.x, e.y, 'boomfx', 0).setDepth(18).setScale(Math.max(0.5, e.r / 30));
+        fb.setFlipX(Math.random() < 0.5);
+        this.streaks(e.x, e.y, e.r);
         let fr = 0;
         const ev = this.scene.time.addEvent({
           delay: 45,
-          repeat: 8,
+          repeat: BOOM_FRAMES - 1,
           callback: () => {
             fr++;
-            if (fr >= 9) {
+            if (fr >= BOOM_FRAMES) {
               fb.destroy();
               ev.remove();
             } else fb.setFrame(fr);
@@ -388,7 +398,11 @@ export class WorldRenderer {
         for (let i = 0; i < n / 2; i++) {
           const a = Math.random() * Math.PI * 2;
           const sp = Math.random() * e.r * 1.2;
-          this.parts.push({ x: e.x + Math.cos(a) * e.r * 0.4, y: e.y + Math.sin(a) * e.r * 0.4, vx: Math.cos(a) * sp * 0.6, vy: -20 - Math.random() * 40, life: 2.2, max: 2.2, c: Math.random() < 0.5 ? 0x2a2426 : 0x3e3638, s: 3 + Math.random() * 3, g: -14, grow: 9, round: true, fade: true });
+          this.parts.push({ x: e.x + Math.cos(a) * e.r * 0.4, y: e.y + Math.sin(a) * e.r * 0.4, vx: Math.cos(a) * sp * 0.6, vy: -20 - Math.random() * 40, life: 2.2, max: 2.2, c: Math.random() < 0.5 ? 0x6e696c : 0x969094, s: 3 + Math.random() * 3, g: -14, grow: 9, round: true, fade: true });
+        }
+        // flying splinters and clods
+        for (let i = 0; i < n / 3; i++) {
+          this.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * e.r * 9, vy: -90 - Math.random() * e.r * 5, life: 1.4, max: 1.4, c: Math.random() < 0.5 ? 0x8a5a2a : 0x241810, s: 2 + Math.random() * 2, g: 520, grow: 0 });
         }
         // scorch marks on surviving terrain
         for (let i = 0; i < e.r * 2; i++) {
@@ -453,6 +467,29 @@ export class WorldRenderer {
     }
   }
 
+  /** long tongues of flame thrown out of a blast */
+  private streaks(x: number, y: number, r: number): void {
+    const n = Math.min(6, Math.round(r / 8));
+    const turn = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      // mostly upwards and sideways, like debris leaving the ground
+      const a = turn + (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const len = (r / 30) * (0.7 + Math.random() * 0.7);
+      const st = this.scene.add.image(x + Math.cos(a) * r * 0.2, y + Math.sin(a) * r * 0.2, 'streak').setOrigin(0.8, 0.5).setRotation(a).setScale(len * 0.5, Math.max(0.5, r / 36)).setDepth(18.2);
+      this.scene.tweens.add({
+        targets: st,
+        x: x + Math.cos(a) * r * (1.4 + Math.random() * 0.8),
+        y: y + Math.sin(a) * r * (1.4 + Math.random() * 0.8),
+        scaleX: len * 1.25,
+        scaleY: 0.2,
+        alpha: 0.3,
+        duration: 260 + Math.random() * 160,
+        ease: 'Quad.easeOut',
+        onComplete: () => st.destroy(),
+      });
+    }
+  }
+
   // ------------------------------------------------------------ frame
   update(dt: number, remote: boolean, localPids: Set<number> = new Set()): void {
     this.time += dt;
@@ -499,6 +536,7 @@ export class WorldRenderer {
     this.drawParticles(dt);
     this.drawLights(dt);
     this.drawWeather(dt);
+    this.drawEmbers();
 
     for (const t of this.texts) {
       t.life -= dt;
@@ -729,6 +767,13 @@ export class WorldRenderer {
       s.setFrame(Math.floor(this.time * 20) % 2);
       s.setRotation(b.dying > 0 ? Math.sin(this.time * 9) * 0.3 : b.facing * 0.06);
       this.lights.push({ x: pos.x + b.w / 2 + b.facing * 24, y: pos.y + b.h / 2, r: 18, c: 0x60c0ff, a: 0.4 });
+      // a damaged gunship trails fire and smoke
+      if (b.visible && (b.phase === 2 || b.dying > 0)) {
+        const fx = pos.x + b.w / 2 - b.facing * 8;
+        for (let i = 0; i < 2; i++) this.parts.push({ x: fx + (Math.random() - 0.5) * 8, y: pos.y + 4, vx: -b.facing * (20 + Math.random() * 30), vy: -35 - Math.random() * 35, life: 0.55, max: 0.55, c: Math.random() < 0.5 ? 0xffc828 : 0xf86010, s: 4 + Math.random() * 3, g: -20, grow: -3, round: true });
+        if (Math.random() < 0.4) this.parts.push({ x: fx - b.facing * 10, y: pos.y - 4, vx: -b.facing * 25, vy: -30, life: 1.4, max: 1.4, c: 0x4a4448, s: 5, g: -8, grow: 10, round: true, fade: true });
+        this.lights.push({ x: fx, y: pos.y, r: 34, c: 0xff8030, a: 0.8 });
+      }
     } else {
       s.setOrigin(0.5, 0.5).setPosition(Math.round(pos.x + b.w / 2), Math.round(pos.y + b.h / 2));
       s.setFrame(Math.floor(this.time * 16) % 2);
@@ -838,6 +883,8 @@ export class WorldRenderer {
     for (const pr of this.world.projectiles) {
       const s = this.spr(pr.id, `p_${pr.type}`, 14);
       s.setPosition(Math.round(pr.x), Math.round(pr.y)).setOrigin(0.5);
+      if (pr.type === 'bullet' || pr.type === 'ebullet' || (pr.type === 'pellet' && pr.id % 2 === 0))
+        this.lights.push({ x: pr.x, y: pr.y, r: pr.type === 'pellet' ? 9 : 15, c: pr.type === 'ebullet' ? 0xff4020 : 0xffd040, a: 0.7 });
       if (pr.type === 'rocket' || pr.type === 'missile' || pr.type === 'bullet' || pr.type === 'ebullet') {
         s.setRotation(Math.atan2(pr.vy, pr.vx));
         if (pr.type === 'rocket' || pr.type === 'missile') {
@@ -845,8 +892,8 @@ export class WorldRenderer {
           this.lights.push({ x: pr.x, y: pr.y, r: 22, c: 0xff9040, a: 0.6 });
         } else {
           // tracer streak
-          this.fxTop.lineStyle(1, pr.type === 'bullet' ? 0xffe080 : 0xff6040, 0.5);
-          this.fxTop.lineBetween(pr.x, pr.y, pr.x - pr.vx * 0.02, pr.y - pr.vy * 0.02);
+          this.fxTop.lineStyle(3, pr.type === 'bullet' ? 0xffc030 : 0xff5020, 0.35);
+          this.fxTop.lineBetween(pr.x - pr.vx * 0.008, pr.y - pr.vy * 0.008, pr.x - pr.vx * 0.03, pr.y - pr.vy * 0.03);
         }
       } else if (pr.type === 'thrown' || pr.type === 'grenade') {
         s.setRotation(this.time * 14 * Math.sign(pr.vx || 1));
@@ -950,6 +997,23 @@ export class WorldRenderer {
     for (; i < this.lightPool.length; i++) this.lightPool[i].setVisible(false);
     // explosion lights fade out over a few frames, everything else is per-frame
     this.lights = this.lights.filter((l) => l.r > 60 && (l.a -= dt * 4) > 0);
+  }
+
+  /** glowing embers drifting up through the sunset */
+  private drawEmbers(): void {
+    const g = this.embers;
+    if (!g) return;
+    g.clear();
+    const camX = this.world.cam.x;
+    for (let i = 0; i < 70; i++) {
+      const h = hash2(i * 17 + 3, i * 31 + 7);
+      const speed = 8 + (h % 17);
+      const x = (((h % 997) - camX * 0.3 + Math.sin(this.time * 1.3 + i) * 9 + this.time * 5) % VIEW_W + VIEW_W) % VIEW_W;
+      const y = VIEW_H - (((h >> 4) % VIEW_H) + this.time * speed) % VIEW_H;
+      const s = i % 9 === 0 ? 2 : 1;
+      g.fillStyle(i % 3 === 0 ? 0xfff080 : 0xffa828, 0.55 + 0.4 * Math.sin(this.time * 6 + i));
+      g.fillRect(Math.round(x), Math.round(y), s, s);
+    }
   }
 
   // weather lives in screen space

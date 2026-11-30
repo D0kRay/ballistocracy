@@ -33,10 +33,10 @@ export interface Biome {
 
 export const BIOMES: readonly Biome[] = [
   {
-    id: 'jungle', name: 'JUNGLE', skyTop: '#2a6fb8', skyBottom: '#a8e0f0', sun: '#fff4b0', cloud: '#ffffff',
-    far: '#4a8a8a', farShape: 'mountains', mid: '#2f6b3a', near: '#173d1e', nearShape: 'palms',
-    dirt: '#7a4a28', dirtDark: '#4e2c16', top: '#3fae3a', topDark: '#23752a',
-    brick: '#8a8a7a', brickDark: '#55554a', wood: '#9a6a3a', metal: '#6a7480', weather: 'none', liquid: '#7cf04a', rock: '#6a6a60', structure: 'temple', vines: '#3a8a2a',
+    id: 'jungle', name: 'JUNGLE', skyTop: '#2680d8', skyBottom: '#6cc0f2', sun: null, cloud: '#a4dcfc',
+    far: '#2f74b4', farShape: 'mountains', mid: '#1c568e', near: '#103a60', nearShape: 'palms',
+    dirt: '#5c4020', dirtDark: '#2c1c0c', top: '#78d022', topDark: '#357c14',
+    brick: '#7e7050', brickDark: '#453b26', wood: '#a06c34', metal: '#6a7480', weather: 'none', liquid: '#7cf04a', rock: '#6c5c40', structure: 'temple', vines: '#4c9c1c',
   },
   {
     id: 'desert', name: 'DESERT', skyTop: '#e07a30', skyBottom: '#f8d890', sun: '#fff8d0', cloud: '#f8e8c8',
@@ -82,8 +82,9 @@ export function biomeAt(b: Biome, tod: 'day' | 'dusk' | 'night'): Biome {
   if (tod === 'dusk')
     return {
       ...b,
-      skyTop: mix(b.skyTop, '#3a2a6a', 0.55), skyBottom: mix(b.skyBottom, '#f08a50', 0.6), sun: '#ffb070',
-      cloud: mix(b.cloud, '#e88a70', 0.55), far: mix(b.far, '#5a3050', 0.35), mid: mix(b.mid, '#3a1e30', 0.35), near: mix(b.near, '#1a0e18', 0.3),
+      // saturated orange-red sunset: each silhouette layer a step darker
+      skyTop: mix(b.skyTop, '#c42404', 0.9), skyBottom: mix(b.skyBottom, '#ff9208', 0.92), sun: '#ffd050',
+      cloud: mix(b.cloud, '#ff6410', 0.9), far: mix(b.far, '#d04408', 0.86), mid: mix(b.mid, '#9c2804', 0.86), near: mix(b.near, '#5c1604', 0.82),
     };
   if (tod === 'night' && b.id === 'volcano')
     return { ...b, skyTop: '#08040a', skyBottom: '#7a2010', sun: '#ffd0b0', cloud: '#4a1e1a', far: mix(b.far, '#200808', 0.3), mid: mix(b.mid, '#100404', 0.3) };

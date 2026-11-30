@@ -12,7 +12,9 @@ import { shade } from './SpriteForge';
 export const EDGE = { TOP: 1, RIGHT: 2, BOTTOM: 4, LEFT: 8 } as const;
 export const VARIANTS = 32; // 16 masks * 2 alts
 export const BACK = { NONE: 0, DIRT: 1, STONE: 2, WINDOW: 3, WOOD: 4 } as const;
-export const DECOR_FRAMES = 11; // 0-3 tufts, 4 flowers, 5 rock, 6 bush, 7 skull, 8-9 hanging growth, 10 stalactite
+export const DECOR_FRAMES = 12; // 0-3 tufts, 4 flowers, 5 rock, 6 bush, 7 skull, 8-9 hanging growth, 10 stalactite, 11 rope rail
+export const DECOR_STALACTITE = 10;
+export const DECOR_RAIL = 11;
 
 const OUT = '#120c10';
 
@@ -197,15 +199,17 @@ function paint(ctx: CanvasRenderingContext2D, ox: number, t: number, mask: numbe
       break;
     }
     case T.LADDER: {
-      const c = shade(b.wood, 1.1);
+      const c = shade(b.wood, 1.2);
       const d = shade(b.wood, 0.55);
-      px(ctx, ox + 2, 0, OUT, 4, TILE); px(ctx, ox + 11, 0, OUT, 4, TILE);
-      px(ctx, ox + 3, 0, c, 2, TILE); px(ctx, ox + 12, 0, c, 2, TILE);
+      px(ctx, ox + 1, 0, OUT, 5, TILE); px(ctx, ox + 10, 0, OUT, 5, TILE);
+      px(ctx, ox + 2, 0, c, 3, TILE); px(ctx, ox + 11, 0, c, 3, TILE);
       px(ctx, ox + 4, 0, d, 1, TILE); px(ctx, ox + 13, 0, d, 1, TILE);
-      for (let y = 2; y < TILE; y += 5) {
+      px(ctx, ox + 2, rng.int(2, 12), d, 2, 1);
+      for (let y = 1; y < TILE; y += 4) {
         px(ctx, ox + 5, y - 1, OUT, 6, 4);
-        px(ctx, ox + 5, y, c, 6, 2);
-        px(ctx, ox + 5, y + 1, d, 6, 1);
+        px(ctx, ox + 4, y, c, 8, 1);
+        px(ctx, ox + 4, y + 1, d, 8, 1);
+        px(ctx, ox + 3, y, '#d8c080', 1, 2); px(ctx, ox + 12, y, '#d8c080', 1, 2); // rope lashings
       }
       break;
     }
@@ -229,13 +233,22 @@ function paint(ctx: CanvasRenderingContext2D, ox: number, t: number, mask: numbe
       break;
     }
     case T.PLATFORM: {
+      // bridge deck of loose planks over a beam with cross braces
+      const dim = shade(b.wood, 0.5);
+      for (let i = 0; i < 12; i++) {
+        px(ctx, ox + 2 + i, 8 + Math.floor(i * 0.6), dim, 2, 1);
+        px(ctx, ox + 12 - i, 8 + Math.floor(i * 0.6), shade(b.wood, 0.38), 2, 1);
+      }
+      px(ctx, ox, 6, OUT, TILE, 3); px(ctx, ox, 7, dim, TILE, 1);
       px(ctx, ox, 0, OUT, TILE, 6);
-      px(ctx, ox, 1, b.wood, TILE, 4);
-      px(ctx, ox, 1, shade(b.wood, 1.3), TILE, 1);
-      px(ctx, ox, 4, shade(b.wood, 0.55), TILE, 1);
-      px(ctx, ox + 3, 6, OUT, 4, 5); px(ctx, ox + 4, 6, shade(b.wood, 0.6), 2, 4);
-      px(ctx, ox + 10, 6, OUT, 4, 5); px(ctx, ox + 11, 6, shade(b.wood, 0.6), 2, 4);
-      px(ctx, ox + 7, 2, '#2a2420');
+      for (let x = 0; x < TILE; x += 5) {
+        const c = shade(b.wood, rng.range(0.9, 1.15));
+        const w = Math.min(4, TILE - x);
+        px(ctx, ox + x, 1, c, w, 4);
+        px(ctx, ox + x, 1, shade(c, 1.4), w, 1);
+        px(ctx, ox + x, 4, shade(c, 0.6), w, 1);
+        if (w > 1) px(ctx, ox + x + 1, 2, '#2a2420');
+      }
       break;
     }
     default:
@@ -268,11 +281,24 @@ function structure(ctx: CanvasRenderingContext2D, ox: number, mask: number, rng:
           px(ctx, ox + 7, by * 8 + 4, g, 2, 1);
         }
       }
-      if (b.structure === 'temple' && rng.chance(0.6)) for (let i = 0; i < 6; i++) px(ctx, ox + rng.int(0, 15), rng.int(0, 15), shade(b.vines ?? '#3a8a2a', 0.8), rng.int(1, 3), 1);
+      const temple = b.structure === 'temple';
+      if (temple) {
+        // moss creeping out of the joints
+        for (let i = 0; i < 3; i++) {
+          const x = rng.int(1, 11);
+          const y = rng.chance(0.5) ? 0 : 8;
+          px(ctx, ox + x, y, b.topDark, rng.int(3, 4), 2);
+          px(ctx, ox + x + 1, y + 2, b.topDark, 1, rng.int(1, 4));
+          px(ctx, ox + x, y, b.top, 2, 1);
+        }
+      }
       edges(ctx, ox, mask, c0, null, rng, false);
       if (mask & EDGE.TOP) {
-        const cap = b.structure === 'temple' ? b.vines ?? b.top : b.top;
-        for (let x = 0; x < TILE; x++) px(ctx, ox + x, 0, cap, 1, rng.int(1, 3));
+        for (let x = 0; x < TILE; x++) {
+          const h = temple ? rng.int(3, 5) : rng.int(1, 3);
+          px(ctx, ox + x, 0, temple ? b.topDark : b.top, 1, h);
+          if (temple) px(ctx, ox + x, 0, x % 5 === 0 ? shade(b.top, 1.3) : b.top, 1, h - 2);
+        }
       }
       return;
     }
@@ -427,6 +453,16 @@ export function makeDecor(scene: Phaser.Scene, b: Biome): string {
           px(ctx, ox + xx, y, y === 0 ? shade(c, 0.7) : c, w, 1);
           if (!icy && y % 4 === 2) px(ctx, ox + xx + 1, y, shade(c, 1.25), 2, 1);
         }
+      }
+    } else if (f === DECOR_RAIL) {
+      // posts and a sagging rope along bridge decks
+      px(ctx, ox + 1, 5, OUT, 4, 11);
+      px(ctx, ox + 2, 6, shade(b.wood, 0.9), 2, 10);
+      px(ctx, ox + 2, 6, shade(b.wood, 1.35), 1, 10);
+      for (let x = 0; x < 16; x++) {
+        const sag = Math.round(Math.sin((((x + 13) % 16) / 15) * Math.PI) * 3);
+        px(ctx, ox + x, 7 + sag, '#d8b870');
+        px(ctx, ox + x, 8 + sag, '#6a5030');
       }
     } else if (f === 10) {
       const c = shade(b.rock, 0.8);

@@ -461,9 +461,23 @@ export function makeProps(scene: Phaser.Scene): void {
 
 export function makeProjectiles(scene: Phaser.Scene): void {
   const simple = (key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => canvasTex(scene, key, w, h, 1, (c) => draw(c));
-  simple('p_bullet', 5, 2, (c) => { px(c, 0, 0, '#f0c040', 5, 2); px(c, 3, 0, '#ffffff', 2, 2); });
-  simple('p_ebullet', 4, 3, (c) => { px(c, 0, 0, '#ff3020', 4, 3); px(c, 1, 1, '#ffd0a0', 2, 1); });
-  simple('p_pellet', 2, 2, (c) => px(c, 0, 0, '#ffe080', 2, 2));
+  // rounded tracer slugs: coloured rim, hot core (hits are still tested at the centre point)
+  const slug = (key: string, w: number, h: number, rim: string, body: string, core: string) =>
+    simple(key, w, h, (c) => {
+      const pill = (inset: number, col: string) => {
+        for (let y = inset; y < h - inset; y++) {
+          const edge = Math.min(y - inset, h - inset - 1 - y);
+          const cut = inset + (edge === 0 ? 2 : edge === 1 ? 1 : 0);
+          if (w - cut * 2 > 0) px(c, cut, y, col, w - cut * 2, 1);
+        }
+      };
+      pill(0, rim);
+      pill(1, body);
+      pill(2, core);
+    });
+  slug('p_bullet', 13, 7, '#ff9c10', '#ffe860', '#ffffff');
+  slug('p_ebullet', 9, 7, '#c81004', '#ff5a20', '#ffe0b0');
+  slug('p_pellet', 5, 5, '#ff9c10', '#ffe860', '#ffffff');
   simple('p_rocket', 9, 4, (c) => { px(c, 0, 1, '#5a6a3a', 7, 2); px(c, 7, 1, '#d04020', 2, 2); px(c, 0, 0, '#3a3a3a', 2, 4); });
   simple('p_missile', 9, 4, (c) => { px(c, 0, 1, '#b0b0b0', 7, 2); px(c, 7, 1, '#ff3020', 2, 2); px(c, 0, 0, '#5a5a5a', 2, 4); });
   simple('p_grenade', 5, 5, (c) => { px(c, 0, 1, '#2a4a1a', 5, 4); px(c, 1, 0, '#3a6a2a', 3, 5); px(c, 2, 0, '#8a8a8a', 1, 1); });
@@ -479,10 +493,19 @@ export function makeProjectiles(scene: Phaser.Scene): void {
     px(c, ox, 2, cols[1], 7, 3);
     px(c, ox + 2, 2, cols[0], 3, 3);
   });
-  canvasTex(scene, 'muzzle', 8, 8, 2, (c, f, ox) => {
-    px(c, ox + 0, 3, '#fff0a0', 8, 2);
-    px(c, ox + 2, 1 + f, '#ffd040', 4, 6 - f * 2);
-    px(c, ox + 3, 3, '#ffffff', 3, 2);
+  // round muzzle burst
+  canvasTex(scene, 'muzzle', 14, 14, 2, (c, f, ox) => {
+    const disc = (cx: number, r: number, col: string) => {
+      for (let y = -r; y <= r; y++) {
+        const half = Math.round(Math.sqrt(r * r - y * y));
+        px(c, ox + cx - half, 7 + y, col, half * 2, 1);
+      }
+    };
+    px(c, ox, 6, '#ffb020', 14, 2);
+    px(c, ox + 6 + f, 1 + f * 2, '#ffb020', 2, 12 - f * 4);
+    disc(6, 5 - f, '#ffc830');
+    disc(6, 4 - f, '#fff080');
+    disc(6, 2, '#ffffff');
   });
   canvasTex(scene, 'heart', 7, 6, 1, (c, _f, ox) => {
     px(c, ox + 0, 1, '#e02030', 7, 2); px(c, ox + 1, 0, '#e02030', 2, 1); px(c, ox + 4, 0, '#e02030', 2, 1);

@@ -57,53 +57,96 @@ function blobTree(c: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number,
   for (const [x, y, br] of blobs) disc(c, x - br * 0.3, y - br * 0.35, Math.round(br * 0.35), shade(g, 1.25));
 }
 
+/** square-edged leaf block with a lit top and shaded underside */
+function leafBlock(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: string): void {
+  x = Math.round(x / 2) * 2;
+  y = Math.round(y / 2) * 2;
+  R(c, x, y, w, h, col);
+  R(c, x, y, w, 2, shade(col, 1.3));
+  R(c, x, y + h - 2, w, 2, shade(col, 0.68));
+}
+
+/** a broad drooping frond with a bright midrib and jagged leaflets */
+function frond(c: CanvasRenderingContext2D, x: number, y: number, dir: number, rise: number, len: number, droop: number, col: string): void {
+  for (let s = 0; s <= len; s += 3) {
+    const t = s / len;
+    const px = x + dir * s;
+    const py = y - rise * s + droop * t * t * len;
+    const w = Math.max(2, Math.round((Math.sin(Math.min(1, t * 1.15) * Math.PI) * 5 + 3) / 2) * 2);
+    leafBlock(c, px - 2, py - 2, 4, w, col);
+    const gx = Math.round(px / 2) * 2 - 2;
+    const gy = Math.round(py / 2) * 2;
+    if (s % 6 === 3) R(c, gx, gy + w - 2, 2, 4, shade(col, 0.68));
+    R(c, gx, gy - 2, 4, 1, shade(col, 1.55));
+  }
+}
+
+/** leaf cluster built from overlapping blocks, dark at the back, bright on top */
+function cluster(c: CanvasRenderingContext2D, rng: Rng, cx: number, cy: number, rx: number, ry: number, col: string): void {
+  for (const [dy, k, n] of [[3, 0.55, 9], [0, 0.85, 8], [-3, 1.08, 5]]) {
+    for (let i = 0; i < n; i++) {
+      const w = rng.int(3, 5) * 2;
+      leafBlock(c, cx + rng.range(-rx, rx) - w / 2, cy + dy + rng.range(-ry, ry) - 3, w, rng.int(2, 3) * 2, shade(col, k));
+    }
+  }
+}
+
 function defs(b: Biome): Record<string, Def> {
   const leaf = b.id === 'desert' ? '#5a9a3a' : b.id === 'snow' ? '#2e5a4a' : b.top;
   const bark = '#6a4428';
   const wood = b.wood;
   return {
     palm: {
-      w: 44, h: 60, draw: (c, rng) => {
-        let x = 22;
-        const bend = rng.range(-0.25, 0.25);
-        for (let y = 59; y > 16; y -= 3) {
-          R(c, x - 2, y - 3, 5, 3, bark);
-          R(c, x - 2, y - 1, 5, 1, shade(bark, 0.6));
-          R(c, x - 2, y - 3, 1, 3, shade(bark, 1.3));
-          x += bend;
+      w: 72, h: 80, draw: (c, rng) => {
+        let x = 34;
+        const bend = rng.range(-0.7, 0.7);
+        // ringed trunk, wider at the foot
+        for (let y = 80; y > 26; y -= 5) {
+          const w = y > 62 ? 8 : 6;
+          const tx = Math.round(x - w / 2);
+          R(c, tx, y - 5, w, 5, '#8a5a2c');
+          R(c, tx, y - 5, 2, 5, '#b47c40');
+          R(c, tx + w - 2, y - 5, 2, 5, '#5a3818');
+          R(c, tx - 1, y - 5, w + 2, 1, '#4a2e14');
+          x += bend * ((80 - y) / 30);
         }
-        const tx = x;
-        for (let k = 0; k < 7; k++) {
-          const a = -Math.PI / 2 + (k - 3) * 0.55;
-          for (let s = 0; s < 18; s++) {
-            const px = tx + Math.cos(a) * s;
-            const py = 16 + Math.sin(a) * s * 0.6 + (s * s) / 30;
-            R(c, px, py, 2, 2, s > 12 ? shade(leaf, 0.8) : leaf);
-            if (s % 3 === 0) R(c, px, py + 2, 1, 2, shade(leaf, 0.65));
-          }
-        }
-        disc(c, tx, 17, 3, '#7a5a2a');
-        R(c, tx - 1, 15, 2, 2, '#a07a3a');
+        const ty = 27;
+        // back fronds darker, front ones bright
+        for (const [dir, rise, len, droop] of [[-1, 0.75, 24, 1.1], [1, 0.8, 24, 1.15], [-0.3, 1.15, 20, 0.7]]) frond(c, x, ty - 2, dir, rise, len, droop, shade(leaf, 0.66));
+        for (const [dir, rise, len, droop] of [[-1, 0.15, 30, 0.75], [1, 0.1, 30, 0.8], [0.4, 1.1, 20, 0.75]]) frond(c, x, ty, dir, rise, len, droop, leaf);
+        frond(c, x, ty + 2, -0.75, -0.1, 20, 0.7, shade(leaf, 0.85));
+        disc(c, x - 3, ty + 4, 3, '#8a6224');
+        disc(c, x + 3, ty + 5, 3, '#6a4a1c');
+        R(c, x - 4, ty + 2, 2, 2, '#c89a44');
+        if (b.vines) for (let i = 0; i < 3; i++) R(c, x - 14 + i * 13, ty + 4 + i * 2, 1, rng.int(8, 20), b.vines);
       },
     },
     jungletree: {
-      w: 52, h: 68, draw: (c, rng) => {
-        R(c, 22, 30, 8, 38, bark);
-        R(c, 22, 30, 2, 38, shade(bark, 1.3));
-        R(c, 28, 30, 2, 38, shade(bark, 0.6));
-        R(c, 18, 62, 16, 6, bark);
-        R(c, 14, 36, 10, 3, bark);
-        blobTree(c, rng, 26, 22, 20, shade(leaf, 0.9));
-        if (b.vines) for (let i = 0; i < 4; i++) R(c, rng.int(10, 40), 30, 1, rng.int(8, 18), b.vines);
+      w: 64, h: 80, draw: (c, rng) => {
+        R(c, 27, 34, 10, 46, bark);
+        R(c, 27, 34, 3, 46, shade(bark, 1.35));
+        R(c, 34, 34, 3, 46, shade(bark, 0.55));
+        R(c, 21, 74, 22, 6, bark);
+        R(c, 15, 42, 14, 4, bark);
+        R(c, 36, 38, 14, 4, shade(bark, 0.8));
+        for (let y = 40; y < 74; y += 7) R(c, 28 + (y % 3), y, 5, 1, shade(bark, 0.5));
+        cluster(c, rng, 17, 36, 11, 5, shade(leaf, 0.8));
+        cluster(c, rng, 49, 32, 10, 5, shade(leaf, 0.8));
+        cluster(c, rng, 32, 28, 17, 7, leaf);
+        cluster(c, rng, 22, 17, 12, 5, leaf);
+        cluster(c, rng, 40, 13, 12, 5, shade(leaf, 1.08));
+        if (b.vines) for (let i = 0; i < 6; i++) {
+          const x = rng.int(8, 56);
+          const len = rng.int(10, 26);
+          R(c, x, 36, 1, len, b.vines);
+          for (let y = 40; y < 36 + len; y += 5) R(c, x - 1, y, 3, 2, shade(b.vines, 1.2));
+        }
       },
     },
     fern: {
-      w: 22, h: 12, draw: (c, rng) => {
-        for (let k = 0; k < 7; k++) {
-          const a = -Math.PI + (k / 6) * Math.PI;
-          for (let s = 0; s < 9; s++) R(c, 11 + Math.cos(a) * s, 11 + Math.sin(a) * s * 0.9 + s * s * 0.04, 1, 1, s > 5 ? shade(leaf, 0.8) : leaf);
-        }
-        void rng;
+      w: 34, h: 22, draw: (c) => {
+        for (const [dir, rise, len, droop] of [[-0.35, 1.3, 14, 0.7], [0.4, 1.25, 14, 0.7]]) frond(c, 17, 18, dir, rise, len, droop, shade(leaf, 0.68));
+        for (const [dir, rise, len, droop] of [[-1, 0.75, 14, 0.8], [1, 0.7, 14, 0.8]]) frond(c, 17, 17, dir, rise, len, droop, leaf);
       },
     },
     totem: {
@@ -299,11 +342,10 @@ function defs(b: Biome): Record<string, Def> {
       },
     },
     bush: {
-      w: 28, h: 16, draw: (c, rng) => {
-        for (let i = 0; i < 6; i++) disc(c, 5 + i * 3.6, 10 + rng.range(-2, 1), rng.int(3, 5), shade(leaf, 0.75));
-        for (let i = 0; i < 5; i++) disc(c, 6 + i * 4, 8 + rng.range(-2, 1), rng.int(3, 4), leaf);
-        for (let i = 0; i < 6; i++) R(c, rng.int(4, 23), rng.int(4, 10), 1, 1, shade(leaf, 1.35));
-        if (b.id === 'jungle') for (let i = 0; i < 3; i++) R(c, rng.int(5, 22), rng.int(6, 12), 2, 2, '#e04040');
+      w: 32, h: 20, draw: (c, rng) => {
+        cluster(c, rng, 16, 14, 10, 3, shade(leaf, 0.9));
+        cluster(c, rng, 14, 9, 6, 2, leaf);
+        if (b.id === 'jungle') for (let i = 0; i < 3; i++) R(c, rng.int(5, 24), rng.int(8, 15), 2, 2, '#e04040');
       },
     },
     flowers: {
@@ -756,20 +798,30 @@ function defs(b: Biome): Record<string, Def> {
       },
     },
     enemyflag: {
-      w: 22, h: 42, frames: 2, draw: (c, _rng, f) => {
-        R(c, 2, 2, 2, 40, '#8a8a8a');
-        R(c, 1, 0, 4, 3, '#d8c040');
-        for (let x = 0; x < 15; x++) {
-          const wv = Math.round(Math.sin(x * 0.6 + f * 2) * 1);
-          R(c, 4 + x, 3 + wv, 1, 11, '#1e1e1e');
-          R(c, 4 + x, 3 + wv, 1, 2, '#b02020');
-          R(c, 4 + x, 12 + wv, 1, 2, '#b02020');
+      w: 26, h: 48, frames: 2, draw: (c, _rng, f) => {
+        // pole with a crossbar and a hanging war banner
+        R(c, 2, 2, 3, 46, '#7a5a34');
+        R(c, 2, 2, 1, 46, '#b48a50');
+        R(c, 1, 0, 5, 3, '#e8c840');
+        R(c, 2, 5, 22, 2, '#7a5a34');
+        for (let y = 7; y < 34; y++) {
+          const wv = Math.round(Math.sin(y * 0.35 + f * 2.2) * Math.min(1, (y - 7) / 10));
+          const tail = y > 27 ? y - 27 : 0; // swallowtail notch
+          for (let x = 0; x < 17; x++) {
+            if (tail && Math.abs(x - 8) < tail) continue;
+            R(c, 6 + x + wv, y, 1, 1, x < 2 || x > 14 ? '#8c1008' : x < 6 ? '#e8301c' : '#c81c10');
+          }
         }
-        // emblem: white skull-ish mark
-        R(c, 9, 6, 5, 4, '#e8e0c8');
-        R(c, 10, 7, 1, 1, '#1e1e1e');
-        R(c, 12, 7, 1, 1, '#1e1e1e');
-        R(c, 10, 10, 3, 1, '#e8e0c8');
+        // white skull over crossed blades
+        const e = '#f4ecd8';
+        R(c, 11, 11, 7, 5, e);
+        R(c, 12, 16, 5, 2, e);
+        R(c, 12, 13, 2, 2, '#5a0c06');
+        R(c, 15, 13, 2, 2, '#5a0c06');
+        for (let i = 0; i < 9; i++) {
+          R(c, 10 + i, 19 + Math.floor(i * 0.7), 1, 2, e);
+          R(c, 18 - i, 19 + Math.floor(i * 0.7), 1, 2, e);
+        }
       },
     },
     statue: {

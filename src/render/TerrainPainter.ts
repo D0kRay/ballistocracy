@@ -87,7 +87,41 @@ function makePattern(seed: number, base: string, dark: string, light: string, cl
         out[i + 2] = c[2];
       }
   }
+  // snap to 2x2 blocks: chunkier texture
+  for (let y = 0; y < PAT; y++)
+    for (let x = 0; x < PAT; x++) {
+      const i = (y * PAT + x) * 3;
+      const j = ((y & ~1) * PAT + (x & ~1)) * 3;
+      out[i] = out[j];
+      out[i + 1] = out[j + 1];
+      out[i + 2] = out[j + 2];
+    }
   return out;
+}
+
+/** clumps of moss and hanging growth worked into a material pattern */
+function addMoss(pat: Uint8ClampedArray, seed: number, col: string, count: number): void {
+  const rng = new Rng(seed);
+  const tones = [hexRgb(shade(col, 0.5)), hexRgb(shade(col, 0.72)), hexRgb(col)];
+  const block = (x: number, y: number, c: Rgb) => {
+    for (let dy = 0; dy < 2; dy++)
+      for (let dx = 0; dx < 2; dx++) {
+        const i = ((y + dy + PAT) % PAT) * PAT * 3 + ((x + dx + PAT) % PAT) * 3;
+        pat[i] = c[0];
+        pat[i + 1] = c[1];
+        pat[i + 2] = c[2];
+      }
+  };
+  for (let k = 0; k < count; k++) {
+    const cx = rng.int(0, PAT / 2 - 1) * 2;
+    const cy = rng.int(0, PAT / 2 - 1) * 2;
+    const half = rng.int(1, 4);
+    for (let x = -half; x <= half; x++) {
+      block(cx + x * 2, cy, tones[x < 0 ? 2 : 1]);
+      const drop = rng.int(0, 3);
+      for (let y = 1; y <= drop; y++) block(cx + x * 2, cy + y * 2, tones[y === drop ? 0 : 1]);
+    }
+  }
 }
 
 export class TerrainPainter {
@@ -103,6 +137,7 @@ export class TerrainPainter {
   private grassLight: Rgb;
   private rootCol: Rgb;
   private snow: boolean;
+  private lush: boolean;
   private seedJ: number;
 
   constructor(scene: Phaser.Scene, grid: Grid, back: Uint8Array, biome: Biome, seed: number) {
@@ -116,6 +151,12 @@ export class TerrainPainter {
     this.pats.stone = makePattern(23, b.rock, shade(b.rock, 0.5), shade(b.rock, 1.4), 40, [4, 9], true);
     this.pats.bedrock = makePattern(37, shade(b.dirtDark, 0.45), shade(b.dirtDark, 0.25), shade(b.dirtDark, 0.7), 30, [3, 7], true);
     this.pats.backEarth = makePattern(51, shade(b.dirtDark, 0.42), shade(b.dirtDark, 0.28), shade(b.dirtDark, 0.55), 40, [2, 5], false);
+    this.lush = b.id === 'jungle';
+    if (this.lush) {
+      addMoss(this.pats.dirt, 5, shade(b.topDark, 0.85), 38);
+      addMoss(this.pats.stone, 9, b.topDark, 46);
+      addMoss(this.pats.backEarth, 13, shade(b.topDark, 0.42), 20);
+    }
     this.grassTop = hexRgb(b.top);
     this.grassDark = hexRgb(b.topDark);
     this.grassLight = hexRgb(shade(b.top, 1.3));
@@ -252,8 +293,9 @@ export class TerrainPainter {
     for (let ty = y0; ty <= y1; ty++)
       for (let tx = x0; tx <= x1; tx++) this.paintTile(tx, ty);
     // overlays (grass blades / roots) reach into neighbouring cells, so draw them last
-    for (let ty = Math.max(0, y0 - 1); ty <= Math.min(g.h - 1, y1 + 1); ty++)
-      for (let tx = x0; tx <= x1; tx++) this.paintOverlay(tx, ty);
+    // vines hang up to two tiles down, so start higher than the repainted area
+    for (let ty = Math.max(0, y0 - 3); ty <= Math.min(g.h - 1, y1 + 1); ty++)
+      for (let tx = Math.max(0, x0 - 1); tx <= Math.min(g.w - 1, x1 + 1); tx++) this.paintOverlay(tx, ty);
   }
 
   private put(wx: number, wy: number, r: number, gg: number, b: number, a = 255): void {
@@ -321,20 +363,42 @@ export class TerrainPainter {
           }
           // grass / snow cap
           if (grassy && !edge) {
-            const capH = (this.snow ? 5 : 3) + (hash2(Math.floor(wx / 2) + 17, 3) % 3);
-            if (ly < capH + 1) {
-              const c = ly >= capH ? this.grassDark : hash2(wx, wy) % 7 === 0 ? this.grassLight : this.grassTop;
+            // thick lumpy cap with a lit rim, darker underside and drips down the face
+            const drip = this.lush && hash2(Math.floor(wx / 2) + 5, ty * 3) % 5 === 0 ? 2 + (hash2(Math.floor(wx / 2), 41) % 4) : 0;
+            const capH = (this.snow || this.lush ? 5 : 3) + (hash2(Math.floor(wx / 3) + 17, 3) % 3) + drip;
+            if (ly < capH) {
+              const c = ly < 3 ? this.grassLight : ly >= capH - 2 ? this.grassDark : hash2(wx >> 1, wy >> 1) % 6 === 0 ? this.grassDark : this.grassTop;
               [r, gg, b] = c;
+            } else if (ly === capH) {
+              [r, gg, b] = OUTLINE;
             } else if (ly === capH + 1) {
-              r *= 0.6;
-              gg *= 0.6;
-              b *= 0.6;
+              r *= 0.55;
+              gg *= 0.55;
+              b *= 0.55;
             }
           }
         }
         this.put(wx, wy, r, gg, b);
       }
 
+  }
+
+  /** a swaying stem with leaf pairs, drawn only into open air */
+  private vine(x: number, y: number, len: number, h: number): void {
+    const dot = (wx: number, wy: number, c: Rgb, k: number) => {
+      if (!this.inside(wx, wy)) this.put(wx, wy, c[0] * k, c[1] * k, c[2] * k);
+    };
+    for (let i = 0; i < len; i++) {
+      const wx = x + Math.round(Math.sin((i + (h % 7)) * 0.35) * 1.2);
+      dot(wx, y + i, this.rootCol, 0.75);
+      if ((i + h) % 5 === 0 || i === len - 1) {
+        const side = (i + h) % 2 ? 1 : -1;
+        dot(wx + side, y + i, this.grassTop, 1);
+        dot(wx + side * 2, y + i, this.grassTop, 1);
+        dot(wx + side, y + i + 1, this.grassDark, 1);
+        dot(wx + side * 2, y + i - 1, this.grassLight, 1);
+      }
+    }
   }
 
   private paintOverlay(tx: number, ty: number): void {
@@ -351,12 +415,29 @@ export class TerrainPainter {
         const wx = ox + lx;
         const h = hash2(wx * 7 + 3, ty * 13);
         if (h % 3 !== 0) continue;
-        const len = 1 + (h % 4);
+        const len = (this.lush ? 2 : 1) + (h % 4);
         for (let k = 1; k <= len; k++) {
           const wy = oy - k + (this.inside(wx, oy) ? 0 : 1);
           if (this.inside(wx, wy)) continue;
           const c = k === len ? this.grassLight : this.grassTop;
           this.put(wx, wy, c[0], c[1], c[2]);
+        }
+      }
+    }
+    if (this.lush) {
+      // vines down cliff faces (from grassy lips) and under overhangs
+      if (grassy) {
+        for (const side of [-1, 1]) {
+          if (this.solidAny(tx + side, ty)) continue;
+          const h = hash2(tx * 19 + side, ty * 29);
+          this.vine(side < 0 ? ox - 1 : ox + TILE, oy + 1, 10 + (h % 18), h);
+          if (h % 2) this.vine(side < 0 ? ox - 3 : ox + TILE + 2, oy + 3, 5 + (h % 9), h >> 3);
+        }
+      }
+      if (dnExposed) {
+        for (let i = 0; i < 2; i++) {
+          const h = hash2(tx * 43 + i * 7, ty * 11);
+          if (h % 3 === 0) this.vine(ox + 2 + (h % 12), oy + TILE - 1, 6 + (h % 20), h >> 2);
         }
       }
     }

@@ -3,8 +3,8 @@ import { Rng } from '../core/rng';
 import type { Biome } from '../world/biomes';
 import { shade } from './SpriteForge';
 
-// Background layers are painted on canvases, blurred, and drawn at 384x216,
-// so the CSS upscale turns the blur into soft chunky pixels.
+// Background layers are painted on canvases at 384x216 as hard-edged silhouettes,
+// every layer a step darker than the one behind it.
 
 // painted at a fixed design size and scaled to the view by the renderer
 export const PARALLAX_W = 384;
@@ -83,48 +83,40 @@ export function makeParallax(scene: Phaser.Scene, b: Biome, seed = 0, night = fa
       c.fillStyle = '#ffffff';
       for (let i = 0; i < 60; i++) c.fillRect(rng.int(0, W), rng.int(0, H * 0.5), 1, 1);
     }
+    // blocky cloud banks
     c.save();
-    c.filter = 'blur(4px)';
     c.fillStyle = b.cloud;
-    c.globalAlpha = 0.55;
-    for (let i = 0; i < 9; i++) {
+    c.globalAlpha = 0.5;
+    for (let i = 0; i < 5; i++) {
       const cx = rng.int(0, W);
-      const cy = rng.int(14, 90);
-      const s = rng.int(10, 22);
+      const cy = rng.int(40, 112);
+      const s = rng.int(8, 16);
       wrap((dx) => {
-        for (let k = 0; k < 4; k++) {
-          c.beginPath();
-          c.ellipse(cx + dx + k * s * 0.8, cy + (k % 2) * 3, s, s * 0.45, 0, 0, Math.PI * 2);
-          c.fill();
-        }
+        for (let k = 0; k < 5; k++) blob(c, cx + dx + k * s, cy - (k % 2) * s * 0.5 - (k === 2 ? s * 0.4 : 0), s, s * 0.7);
       });
     }
     c.restore();
   });
 
-  // 1: far silhouettes – heavily blurred
+  // 1: far silhouettes
   mk(scene, keys[1], (c) => {
-    c.save();
-    c.filter = 'blur(2.5px)';
-    c.fillStyle = lerpColor(b.far, b.skyBottom, 0.42); // atmospheric haze
-    farShape(c, b, rng);
-    c.restore();
+    c.fillStyle = lerpColor(b.far, b.skyBottom, 0.18); // atmospheric haze
+    if (b.id === 'jungle') jungleFar(c, rng);
+    else farShape(c, b, rng);
     c.save();
     c.globalCompositeOperation = 'source-atop';
-    fog(c, b.skyBottom, H * 0.45, 0.6);
+    fog(c, b.skyBottom, H * 0.55, 0.35);
     c.restore();
   });
 
-  // 2: mid layer – slight blur
+  // 2: mid layer
   mk(scene, keys[2], (c) => {
-    c.save();
-    c.filter = 'blur(1px)';
-    c.fillStyle = lerpColor(b.mid, b.skyBottom, 0.2);
-    midShape(c, b, rng);
-    c.restore();
+    c.fillStyle = lerpColor(b.mid, b.skyBottom, 0.08);
+    if (b.id === 'jungle') jungleMid(c, rng);
+    else midShape(c, b, rng);
     c.save();
     c.globalCompositeOperation = 'source-atop';
-    fog(c, b.skyBottom, H * 0.65, 0.45);
+    fog(c, b.skyBottom, H * 0.72, 0.3);
     c.restore();
   });
 
@@ -250,13 +242,73 @@ function midShape(c: CanvasRenderingContext2D, b: Biome, rng: Rng): void {
       });
       x += w + rng.int(6, 20);
     }
-  } else if (b.id === 'jungle') {
-    for (let i = 0; i < 18; i++) {
-      const x = rng.int(0, W);
-      const y = rng.int(150, 175);
-      const r = rng.int(10, 18);
-      wrap((dx) => { c.beginPath(); c.arc(x + dx, y, r, 0, Math.PI * 2); c.fill(); });
+  }
+}
+
+const BLOCK = 3;
+
+/** ellipse built from chunky pixel blocks */
+function blob(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
+  const n = Math.ceil(ry / BLOCK);
+  for (let y = -n; y <= n; y++) {
+    const k = 1 - ((y * BLOCK) / ry) ** 2;
+    if (k <= 0) continue;
+    const half = Math.round((rx * Math.sqrt(k)) / BLOCK) * BLOCK;
+    c.fillRect(Math.round(cx / BLOCK) * BLOCK - half, Math.round(cy / BLOCK) * BLOCK + y * BLOCK, half * 2, BLOCK);
+  }
+}
+
+/** silhouette palm: bent trunk and drooping blocky fronds */
+function silPalm(c: CanvasRenderingContext2D, x: number, base: number, h: number, lean: number): void {
+  for (let y = 0; y < h; y += BLOCK) c.fillRect(Math.round(x + lean * (y / h) ** 2), base - y - BLOCK, 5, BLOCK);
+  const tx = x + lean + 2;
+  const ty = base - h;
+  for (const [dir, rise] of [[-1, 0.2], [1, 0.2], [-1, 0.9], [1, 0.9], [-0.35, 1.3], [0.45, 1.25]]) {
+    const len = h * 0.42;
+    for (let s = 0; s < len; s += 2) {
+      const t = s / len;
+      const px = tx + dir * s;
+      const py = ty - rise * s + 1.35 * t * t * len;
+      const w = Math.max(BLOCK, Math.round(((1 - t) * 9) / BLOCK) * BLOCK);
+      c.fillRect(Math.round(px / 2) * 2 - 2, Math.round(py / BLOCK) * BLOCK, 5, w);
     }
+  }
+  blob(c, tx, ty + 2, 7, 6);
+}
+
+function jungleFar(c: CanvasRenderingContext2D, rng: Rng): void {
+  ridge(c, 128, 26, 3, rng);
+  // giant trunks carrying stacked canopies
+  for (let i = 0; i < 5; i++) {
+    const x = Math.floor((i + rng.next() * 0.6) * (W / 5));
+    const top = rng.int(40, 82);
+    const lumps = Array.from({ length: 7 }, () => [rng.range(-30, 30), rng.range(-10, 26), rng.range(13, 24)]);
+    wrap((dx) => {
+      c.fillRect(x + dx - 6, top, 12, H - top);
+      for (const [ox, oy, r] of lumps) blob(c, x + dx + ox, top + oy, r, r * 0.65);
+    });
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = rng.int(0, W);
+    const y = rng.int(112, 136);
+    const r = rng.int(10, 20);
+    wrap((dx) => blob(c, x + dx, y, r, r * 0.8));
+  }
+}
+
+function jungleMid(c: CanvasRenderingContext2D, rng: Rng): void {
+  ridge(c, 156, 14, 4, rng);
+  for (let i = 0; i < 6; i++) {
+    const x = Math.floor((i + rng.next() * 0.7) * (W / 6));
+    const h = rng.int(44, 80);
+    const lean = rng.int(-14, 14);
+    wrap((dx) => silPalm(c, x + dx, 154, h, lean));
+  }
+  for (let i = 0; i < 28; i++) {
+    const x = rng.int(0, W);
+    const y = rng.int(138, 158);
+    const r = rng.int(9, 16);
+    wrap((dx) => blob(c, x + dx, y, r, r * 0.75));
   }
 }
 
