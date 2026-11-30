@@ -12,6 +12,7 @@ import { updatePlayer } from './players';
 import { checkCheat, damageCar, seatDriver, spawnCar, updateCars } from './cars';
 import { freePrisoner, hurtAlly, updateAllies } from './allies';
 import { JETPACK_CHEAT, grantJetpack } from './jetpack';
+import { AIR_MAX, updateFlood } from './water';
 import { HERO_LOADOUT } from './weapons';
 import { ENEMY_DEFS, updateEnemies } from './enemies';
 import { updateProjectiles } from './projectiles';
@@ -59,6 +60,10 @@ export class World {
   jetCheat = new Map<number, { i: number; t: number }>();
   /** freed prisoners fighting alongside the squad */
   allies: Ally[] = [];
+  /** cells that may flood, how far the water crept there, and the flow timer */
+  flood: number[] = [];
+  floodReach = new Map<number, number>();
+  floodT = 0;
   /** intro helicopter that drops the squad at the level start */
   intro: { t: number; x: number; y: number; dropped: number; x0: number } | null = null;
 
@@ -138,6 +143,9 @@ export class World {
       car: -1,
       fuel: -1,
       jetT: 0,
+      air: AIR_MAX,
+      drownT: 0,
+      wet: false,
     };
   }
 
@@ -267,6 +275,7 @@ export class World {
     updatePickups(this, dt);
     updateDebris(this, dt);
     this.updateCrumbles(dt);
+    updateFlood(this, dt);
     this.updateArena();
 
     // camera + keep everyone on screen
@@ -423,6 +432,8 @@ export class World {
     p.armor = 0;
     p.fuel = -1;
     p.jetT = 0;
+    p.air = AIR_MAX;
+    p.drownT = 0;
     this.text(p.x, p.y + 10, 'GO!', '#ffe040');
   }
 
@@ -476,6 +487,7 @@ export class World {
         const amount = dmg * (1 - d / (r + 8)) * 1.3 + 0.6;
         if (this.grid.damage(tx, ty, amount)) {
           destroyed = true;
+          this.flood.push(ty * this.grid.w + tx);
           this.emit({ k: 'debris', x: tx * TILE + 8, y: ty * TILE + 8, t });
         }
       }
@@ -483,6 +495,7 @@ export class World {
     if (destroyed) {
       for (const f of this.grid.findUnsupported(cx, cy, tr + 9)) {
         this.grid.set(f.x, f.y, T.EMPTY);
+        this.flood.push(f.y * this.grid.w + f.x);
         this.debris.push({ id: this.id(), t: f.t, x: f.x * TILE, y: f.y * TILE, vy: 0, dead: false });
       }
       // ladders hanging in the air break off

@@ -251,6 +251,14 @@ function paint(ctx: CanvasRenderingContext2D, ox: number, t: number, mask: numbe
       }
       break;
     }
+    case T.WATER: {
+      // only seen in the editor palette: in levels WaterView paints water
+      px(ctx, ox, 0, '#1c7ca8', TILE, TILE);
+      px(ctx, ox, 3, '#2cacd0', TILE, 4);
+      for (let x = 0; x < TILE; x += 4) px(ctx, ox + x, 2 + ((x / 4) % 2), '#d0fcff', 3, 1);
+      px(ctx, ox + 3, 10, '#58c8e0', 5, 1); px(ctx, ox + 9, 13, '#58c8e0', 4, 1);
+      break;
+    }
     default:
       break;
   }

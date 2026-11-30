@@ -12,13 +12,14 @@ export type Owner = 'p' | 'e' | 'n';
 export type SfxName =
   | 'shoot' | 'shotgun' | 'flame' | 'rocket' | 'minigun' | 'eshoot' | 'snipe'
   | 'boom' | 'bigboom' | 'jump' | 'pickup' | 'hurt' | 'die' | 'edie' | 'alert'
-  | 'throw' | 'beep' | 'clink' | 'rescue' | 'boss' | 'clear' | 'door' | 'crush' | 'saw' | 'screech' | 'horn' | 'jet';
+  | 'throw' | 'beep' | 'clink' | 'rescue' | 'boss' | 'clear' | 'door' | 'crush' | 'saw' | 'screech' | 'horn' | 'jet' | 'splash';
 
 export type GameEvent =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'sfx'; n: SfxName; x: number }
   | { k: 'blood'; x: number; y: number; c: string; n: number }
   | { k: 'spark'; x: number; y: number }
+  | { k: 'splash'; x: number; y: number; n: number }
   | { k: 'muzzle'; x: number; y: number; d: number; r?: number }
   | { k: 'debris'; x: number; y: number; t: number }
   | { k: 'text'; x: number; y: number; s: string; c: string }
@@ -57,6 +58,9 @@ export interface Player extends Body {
   car: number; // id of the ILTI wagon this player drives, -1 when on foot
   fuel: number; // jetpack fuel in seconds, -1 = no jetpack (cheat code)
   jetT: number; // > 0 while the jetpack thrusts
+  air: number; // breath left under water, in seconds
+  drownT: number; // time to the next drowning damage
+  wet: boolean; // was swimming last step (for splashes)
 }
 
 /** freed prisoner: NPC ally that follows a hero and fights */

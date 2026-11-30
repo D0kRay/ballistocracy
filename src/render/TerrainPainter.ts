@@ -282,7 +282,7 @@ export class TerrainPainter {
       this.solidAny(tx - 1, ty - 1) && this.solidAny(tx + 1, ty - 1) && this.solidAny(tx - 1, ty + 1) && this.solidAny(tx + 1, ty + 1);
     const pat = t === T.STONE ? this.pats.stone : t === T.BEDROCK ? this.pats.bedrock : this.pats.dirt;
     const upExposed = natural && !this.solidAny(tx, ty - 1) && ty > 0;
-    const grassy = upExposed && this.capped(t) && this.openSky(tx, ty);
+    const grassy = upExposed && this.capped(t) && g.get(tx, ty - 1) !== T.WATER && this.openSky(tx, ty);
 
     for (let ly = 0; ly < TILE; ly++)
       for (let lx = 0; lx < TILE; lx++) {
@@ -347,7 +347,7 @@ export class TerrainPainter {
     if (!isNatural(t)) return;
     const ox = tx * TILE;
     const oy = ty * TILE;
-    const grassy = this.capped(t) && !this.solidAny(tx, ty - 1) && ty > 0 && this.openSky(tx, ty);
+    const grassy = this.capped(t) && !this.solidAny(tx, ty - 1) && ty > 0 && g.get(tx, ty - 1) !== T.WATER && this.openSky(tx, ty);
     const dnExposed = !this.solidAny(tx, ty + 1) && ty + 1 < g.h;
     // blades, drifts or embers poking up into the air above
     const tuft = this.cap.tuft;
@@ -382,7 +382,7 @@ export class TerrainPainter {
         if (h % 2) hang.draw(dot, side < 0 ? ox - 4 : ox + TILE + 3, oy + 3, hang.min + (h % 8), h >> 3);
       }
     }
-    if (dnExposed) {
+    if (dnExposed && g.get(tx, ty + 1) !== T.WATER) {
       for (let i = 0; i < 2; i++) {
         const h = hash2(tx * 43 + i * 7, ty * 11);
         if (h % hang.every === 0) hang.draw(dot, ox + 2 + i * 7 + (h % 5), oy + TILE - 1, hang.min + (h % hang.range), h >> 2);

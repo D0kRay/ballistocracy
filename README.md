@@ -41,6 +41,8 @@
 
 - Procedural levels in six biomes (jungle, desert, arctic, ruined city, industrial, volcano), each with a playlist of three tracks in different styles (drum and bass, funk, surf rock, stoner rock, trance, orchestral, thrash, darksynth, acid techno, doom and power metal, synthwave...) that rotate while you play.
 - No two runs alike: every level rolls its own mix of sections, scenery and often a twist (ambush, minefield, prison camp, sniper alley, dog pack and more). Even level 1 changes from run to run.
+- Hilly levels with cave systems, lakes, flooded passages you have to dive through, gorges and steep climbs.
+- Water: swim and dive with a limited air supply, watch out for piranhas; shots and grenades slow down below the surface.
 - Destructible terrain: rockets, grenades, C4 and barrels tear the map apart, and loose chunks fall.
 - Three bosses, enemies that alert each other, traps, weapons, power-ups and prisoners to free, who then fight at your side.
 - Local co-op for 1–4 players (two keyboard halves plus gamepads) and online co-op over peer-to-peer.
@@ -93,6 +95,7 @@ One player picks **Host online game** and shares the 6-letter key. Others pick *
 - **Twists:** from level 2, most normal levels roll a twist that is shown when the level starts: AMBUSH, ARMORY RAID, MINEFIELD, PRISON CAMP, DOG PACK, SNIPER ALLEY, DEMOLITION ZONE, SKY PATROL, FORTIFIED LINE or DEEP WILDS.
 - **Community levels:** `npx vite-node tools/make-community-levels.ts` rebuilds the themed pack in `levels/` (it only keeps seeds a simple bot can finish).
 - **Bosses:** every 5th level has a fixed-length approach and a locked arena: IRON HOG (tank), HORNET GUNSHIP, THE BURROWER (drill worm). Each enrages at half health.
+- **Water:** Up or Jump swims up, Down dives, Jump at the surface leaps out. You can hold your breath for 9 seconds (bubbles over your head and a bar in your panel); after that you lose health until you surface. Bullets lose speed within a few tiles, rockets and grenades crawl, flames go out, the jetpack stalls. Blasting the bank of a pool lets water pour into the hole. Piranhas hunt swimmers from level 2 on.
 - **Destruction:** only explosions (rockets, grenades, C4, barrels, mines, boss shells) break terrain. Unsupported chunks fall and crush what is below. Blasts also tear down the back walls of houses, and ladders that lose their hold break off.
 - **Enemies:** grunts, riot shields (block bullets from the front), snipers (laser warning), suicide bombers, dogs, drones, heavies. They alert each other.
 - **Traps:** spikes, landmines, flame jets, saw blades, acid, crushers, crumbling platforms, explosive barrels.

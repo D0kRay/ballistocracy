@@ -200,6 +200,19 @@ export function makeEnemies(scene: Phaser.Scene): void {
   ];
   const droneB = ['.kkkk....kkkk...', ...droneA.slice(1)];
   sheet(scene, 'e_drone', [droneA, droneB, droneA, droneB, droneA, droneB, droneA], { k: '#141414', m: '#6a6a74', M: '#a0a0aa', w: '#ff3030' }, 16, 8);
+  const fishA = [
+    '..............',
+    '......kk......',
+    '.....koooook..',
+    'kk..kooooowkk.',
+    'koookoooooookk',
+    'kk..kyyyywwwk.',
+    '.....kyyyyk...',
+    '......kk......',
+    '..............',
+  ];
+  const fishB = [...fishA.slice(0, 2), 'kk...koooook..', '.ok.kooooowkk.', '..ookoooooookk', '.ok.kyyyywwwk.', 'kk...kyyyyk...', ...fishA.slice(7)];
+  sheet(scene, 'e_fish', [fishA, fishB, fishA, fishB, fishA, fishB, fishA], { k: '#141414', o: '#e0542c', y: '#f8c03c', w: '#f4f4f4' }, 14, 9);
   void deadWith;
 }
 

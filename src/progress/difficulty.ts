@@ -4,7 +4,7 @@ import { BIOMES, type BiomeId } from '../world/biomes';
 
 export type BossType = 'tank' | 'gunship' | 'drill';
 export type TimeOfDay = 'day' | 'dusk' | 'night';
-export type EnemyType = 'grunt' | 'shield' | 'sniper' | 'bomber' | 'dog' | 'drone' | 'heavy';
+export type EnemyType = 'grunt' | 'shield' | 'sniper' | 'bomber' | 'dog' | 'drone' | 'heavy' | 'fish';
 
 export interface LevelPlan {
   level: number;
@@ -87,7 +87,7 @@ export function planLevel(level: number, seed: number, totalPlaySec: number, ov:
     enemyTypes: types,
     enemyDensity: Math.min(4.5, 0.9 + level * 0.28),
     trapRate: Math.min(0.75, 0.08 + level * 0.06),
-    height: 20,
+    height: isBoss ? 20 : 30, // normal levels have room for hills above and caves below
     skyExit: false,
     mutator: null,
     tod: rng.weighted<TimeOfDay>(

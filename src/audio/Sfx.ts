@@ -90,7 +90,7 @@ function noise(dur: number, vol: number, f0: number, f1: number, delay = 0, pan 
 }
 
 const MIN_GAP: Partial<Record<SfxName, number>> = {
-  shoot: 0.05, minigun: 0.04, flame: 0.09, jet: 0.09, eshoot: 0.05, boom: 0.04, clink: 0.06, jump: 0.05, edie: 0.03,
+  shoot: 0.05, minigun: 0.04, flame: 0.09, jet: 0.09, splash: 0.08, eshoot: 0.05, boom: 0.04, clink: 0.06, jump: 0.05, edie: 0.03,
 };
 
 export function playSfx(n: SfxName, pan = 0): void {
@@ -108,6 +108,7 @@ export function playSfx(n: SfxName, pan = 0): void {
     case 'shotgun': noise(0.22, 0.35, 3000, 200, 0, pan); tone('square', 200, 60, 0.15, 0.15, 0, pan); break;
     case 'flame': noise(0.12, 0.12, 1200, 400, 0, pan); break;
     case 'jet': noise(0.15, 0.1, 900, 250, 0, pan); tone('sawtooth', 70, 55, 0.14, 0.04, 0, pan); break;
+    case 'splash': noise(0.3, 0.18, 2600, 300, 0, pan); tone('triangle', 420, 140, 0.12, 0.05, 0.02, pan); break;
     case 'rocket': noise(0.35, 0.2, 800, 200, 0, pan); tone('sawtooth', 120, 400, 0.25, 0.08, 0, pan); break;
     case 'eshoot': tone('square', 500, 120, 0.08, 0.09, 0, pan); noise(0.05, 0.08, 2500, 500, 0, pan); break;
     case 'snipe': tone('sawtooth', 1400, 100, 0.25, 0.14, 0, pan); noise(0.1, 0.2, 5000, 500, 0, pan); break;

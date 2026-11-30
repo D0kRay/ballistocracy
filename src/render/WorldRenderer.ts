@@ -4,6 +4,8 @@ import { hash2 } from '../core/rng';
 import { CHAR_H, FRAME, HAND, WEAPON_ANCHOR, ensureHands } from '../gfx/characters';
 import { PARALLAX_H, makeParallax, type Anchor } from '../gfx/parallax';
 import { Ambience } from './Ambience';
+import { WaterView } from './WaterView';
+import { AIR_LOW, AIR_MAX, inWater } from '../sim/water';
 import { HERO_COLORS, shade } from '../gfx/SpriteForge';
 import { BOOM_FRAMES } from '../gfx/fx';
 import { BACK, DECOR_RAIL, DECOR_STALACTITE, EDGE, makeBackTiles, makeDecor, makeTiles, tileFrame } from '../gfx/terrain';
@@ -74,6 +76,7 @@ export class WorldRenderer {
   private world: World;
   private bg: Phaser.GameObjects.TileSprite[] = [];
   private ambience: Ambience;
+  private water!: WaterView;
   private map!: Phaser.Tilemaps.Tilemap;
   private layer!: Phaser.Tilemaps.TilemapLayer;
   private backLayer!: Phaser.Tilemaps.TilemapLayer;
@@ -124,6 +127,7 @@ export class WorldRenderer {
     });
     this.ambience = new Ambience(scene, b, this.bg, anchors, tod === 'night');
     this.tilesKey = makeTiles(scene, b);
+    this.water = new WaterView(scene, world.grid, b.id);
     this.buildMap();
     this.buildScenery();
     this.eraser = scene.make.image({ key: 'px', add: false }).setOrigin(0).setScale(TILE);
@@ -254,7 +258,8 @@ export class WorldRenderer {
   private refreshTile(x: number, y: number, tint = true): void {
     const g = this.world.grid;
     const t = g.get(x, y);
-    if (t === T.EMPTY || isNatural(t)) this.layer.removeTileAt(x, y);
+    // water is drawn by WaterView
+    if (t === T.EMPTY || t === T.WATER || isNatural(t)) this.layer.removeTileAt(x, y);
     else {
       let mask = 0;
       const solidLike = (tt: number) => isSolid(tt) || tt === T.SANDBAG;
@@ -372,6 +377,15 @@ export class WorldRenderer {
   handle(e: GameEvent): void {
     switch (e.k) {
       case 'boom': {
+        if (this.world.grid.waterAt(e.x, e.y)) {
+          // under water: a burst of bubbles and spray instead of fire
+          this.water.bubble(e.x, e.y, Math.round(e.r * 1.4), e.r * 1.2);
+          for (let i = 0; i < e.r; i++) {
+            const a = Math.random() * Math.PI * 2;
+            this.parts.push({ x: e.x + Math.cos(a) * e.r * 0.5, y: e.y + Math.sin(a) * e.r * 0.5, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 - 30, life: 0.5, max: 0.5, c: this.water.foam, s: 2 + Math.random() * 3, g: 0, grow: 6, round: true, fade: true });
+          }
+          break;
+        }
         const fb = this.scene.add.sprite(e.x, e.y, 'boomfx', 0).setDepth(18).setScale(Math.max(0.5, e.r / 30));
         fb.setFlipX(Math.random() < 0.5);
         this.streaks(e.x, e.y, e.r);
@@ -435,6 +449,18 @@ export class WorldRenderer {
           for (let i = 0; i < 4; i++) this.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 160, life: 2.5, max: 2.5, c: Math.random() < 0.5 ? col(shade(e.c, 0.8)) : 0xd8a070, s: 2, g: 650, grow: 0, stick: true });
         }
         break;
+      case 'splash': {
+        const under = this.world.grid.waterAt(e.x, e.y);
+        this.water.bubble(e.x, e.y + 4, Math.ceil(e.n / 2), 10);
+        // droplets thrown up from the surface
+        let sy = e.y;
+        for (let k = 0; k < 24 && this.world.grid.waterAt(e.x, sy - 2); k += 2) sy -= 2;
+        if (under && e.y - sy > 20) break;
+        for (let i = 0; i < e.n; i++) {
+          this.parts.push({ x: e.x + (Math.random() - 0.5) * 10, y: sy - 1, vx: (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 110, life: 0.45, max: 0.45, c: this.water.foam, s: Math.random() < 0.3 ? 2 : 1, g: 520, grow: 0 });
+        }
+        break;
+      }
       case 'spark':
         for (let i = 0; i < 4; i++) this.parts.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.7) * 140, life: 0.2, max: 0.2, c: 0xfff0a0, s: 1, g: 300, grow: 0 });
         this.lights.push({ x: e.x, y: e.y, r: 14, c: 0xffe0a0, a: 0.5 });
@@ -528,6 +554,8 @@ export class WorldRenderer {
     this.drawPlayers(dt, remote, localPids);
     this.drawCars(dt, remote);
     this.drawProjectiles();
+    this.water.draw(w.cam.x, w.cam.y, this.time, dt);
+    this.drawBreath();
 
     for (const [id, s] of this.sprites) {
       if (!this.seen.has(id)) {
@@ -733,6 +761,7 @@ export class WorldRenderer {
       let f = 0;
       if (!human) {
         if (e.type === 'drone') f = Math.floor(e.animT * 16) % 2;
+        else if (e.type === 'fish') f = Math.floor(e.animT * 9) % 2;
         else if (moving) f = [1, 2, 3, 2][Math.floor(e.animT * 10) % 4];
       } else if (!e.onGround) f = e.vy < 0 ? FRAME.jump : FRAME.fall;
       else if (moving) f = FRAME.run + (Math.floor(e.animT * 12) % 6);
@@ -938,6 +967,32 @@ export class WorldRenderer {
     for (const [id, lb] of this.labels) if (!this.seen.has(-id)) lb.setVisible(false);
   }
 
+  /** air bubbles over a diving hero's head; they flash when breath runs short */
+  private drawBreath(): void {
+    const g = this.fxTop;
+    for (const p of this.world.players) {
+      if (!p.alive || p.inVehicle || p.car >= 0) continue;
+      const s = this.sprites.get(p.id);
+      if (!s) continue;
+      if (inWater(this.world, p) && Math.random() < 0.06) this.water.bubble(s.x + p.facing * 4, s.y - 14, 1, 2);
+      if (p.air >= AIR_MAX - 0.05) continue;
+      const low = p.air < AIR_LOW;
+      if (low && Math.floor(this.time * 8) % 2 === 0 && p.air > 0) continue;
+      const n = 6;
+      const x = Math.round(s.x) - (n * 5) / 2;
+      const y = Math.round(s.y) - (this.world.players.length > 1 ? 40 : 30);
+      const left = (p.air / AIR_MAX) * n;
+      for (let i = 0; i < n; i++) {
+        const bx = x + i * 5;
+        g.fillStyle(0x081828, 0.9).fillRect(bx, y, 5, 5);
+        if (left > i + 0.5) {
+          g.fillStyle(low ? 0xff5040 : 0x58d8ff, 1).fillRect(bx + 1, y + 1, 3, 3);
+          g.fillStyle(0xffffff, 1).fillRect(bx + 1, y + 1, 1, 1);
+        } else if (left > i) g.fillStyle(low ? 0xff5040 : 0x58d8ff, 1).fillRect(bx + 2, y + 2, 1, 1);
+      }
+    }
+  }
+
   private drawProjectiles(): void {
     for (const pr of this.world.projectiles) {
       const s = this.spr(pr.id, `p_${pr.type}`, 14);
@@ -1002,7 +1057,7 @@ export class WorldRenderer {
       if (Math.random() < 0.25) this.parts.push({ x: f.x, y: f.y - 6, vx: (Math.random() - 0.5) * 8 + 6, vy: -25, life: 2.6, max: 2.6, c: 0x1e1a1c, s: 3, g: -6, grow: 10, round: true, fade: true });
       this.lights.push({ x: f.x, y: f.y - 4, r: 30 + Math.sin(f.t * 20) * 4, c: 0xff8030, a: Math.min(1, f.life) * 0.7 });
     }
-    this.fires = this.fires.filter((f) => f.life > 0 && this.world.grid.solidAt(f.x, f.y + 1));
+    this.fires = this.fires.filter((f) => f.life > 0 && this.world.grid.solidAt(f.x, f.y + 1) && !this.world.grid.waterAt(f.x, f.y - 1));
   }
 
   private drawParticles(dt: number): void {

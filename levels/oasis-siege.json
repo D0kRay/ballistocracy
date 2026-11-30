@@ -6,981 +6,1136 @@
  "biome": "desert",
  "tod": "day",
  "width": 320,
- "height": 20,
+ "height": 30,
  "tiles": [
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "...............................................................................dldlddddddddd.....................................................................................................................................gg.......................gg....................................................................",
-  "...............................................................................dldlddddddddd....................................................g..............................................................................bbbbbbblbb...............bbbbbbbbbblbb........................................g..................",
-  "...............................................................................slslddddddssd..............................................lpppppp....................gg........................................................b......l.b...............b.........l.b..................................lpppppp..................",
-  "...............................................................................slsldddddddsd..............................................l........................bbbbbbbblbb..............gg.................................b......l.b...............b.........l.b..................................l........................",
-  ".....................................................ddddd......................l.l....................................................g..l........................b.......l.b............bbbbbblbb...................................l...........................l.................................g..l........................",
-  "...................................................ddddddddd....................l.l..................................g.................g..l.......g................b.......l.b............b.....l.b...................................l...........................l.................g...........g...g..l.........g..............",
-  "...........ddddddd..............ddldddddpccppppcldddddddddddd...................l.l............................lpppppp............ddddddddddddldddddd..............bpppppppl.b............b.....l.b...................lsddddddddddddddddddddddddddddddddddddddddldddddddd.cc....ddddd....pp.....dddddddddddddddddddddddddddddddd",
-  ".........ddddddddddd...........gddlddddd........lddddddddddddddddddldddddldddddsldldddddddddddd................l..................ddddddddddddldddddd......................l..............bpppppl.b...................lsddddddddddddddddddddddddddddddddddddddddldddddddd.......ddddd...........dddddddddddddddddddddddddddddddd",
-  "ddddddddddddddddddddddddddddddddddlddddd........lddddddddddddddddddldddddlddddddldldddddddddddd.............g..l............ddddddddddddddddddl......ddddldddd.............l....................l.....................lsddddddddddddddsdddddddddddddddddddddddddl......dd.......dddddddddddddddddddddddddddddddddddddddddddddddd",
-  "ddddddddddddddddddddddddddddddddddlddddd........lddddddddddddddddddl.....l......l.lddddddddddddddd..........g..l.........g..dddddddddddddddddd.......ddddlddddddddddddddddddddddddd.............l.....................lsddddddddddddddsddddddddddddddddddddddddd................dddddddddddddddddddddddddddddddddddddddddddsdddd",
-  "dddddddddddddddddddddddddssssdddddl.............lsddddddddddddddddd................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddssssssd....lddddddddddddddddddddddddddddddddddddddddddddd....dd....ddddddssddddddddddddssdddddddddddddddddddddddddddddddd.........dddddddddddddddddddddddssssssdddddddddddddssdddd",
-  "dddddddddddddddddddddddddddddddddd...............ddddddddddddddddddddddddddd....dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddssssdd.....dddddddddddddddddddddssddddddddddddddddddddddddddddddddddddddsddddddddddddddddddddddddddddddddddddddddddddddddd.......dddddddddddddddddddddddsssdddddddddddddddddsdddd",
-  "ssssddddddddddddddddddddddddddddddddddds........ddddddddddddddddddddddddddddddddddddddddddddddsssddddddddsdddddddddddddddddddsddddddddddddddddddddddddddddddddddddddddddddddddsssddddddddddssssssssssssddddddddddddddddddddddddddddddddddddddddddddddsddddddddddddddddddd.......dddddddddddddddddddddddssdddddddddddddssdddddddd",
-  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx........xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.......xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  "......................................................................................................................................................sdss......................................................................................................................................................................",
+  "......................................................................................................................................................ssds......................................................................................................................................................................",
+  "......................................................................................................................................................dssd......................................................................................................................................................................",
+  "......................................................................................................................................................sdss......................................................................................................................................................................",
+  "......................................................................................................................................................ssdd......................................................................................................................................................................",
+  "......................................................................................................................................................dsss......................................................................................................................................................................",
+  "......................................................................................................................................................sdds......................................................................................................................................................................",
+  "......................................................................................................................................................sssd..............................................................................................g...g........b..........................................................",
+  "......................................................................................................................................................ddss..............................................................................wwwww..wwwww....pplpp........b..........................................................",
+  "......................................................................................................................................................ssds................................................................................................l........bbbbb...........................g............................",
+  "...................................................................d...l..............................................................................dssd................................................................................................l........bbbbb.......bbbbbbbbblbb.......dddddddddddddddddddddddddddddd",
+  "...............................................................d..dddddl..............................................................................sdss................................................................................................l......b.......b.....b........l.b..ldddddddddddddddddddddddddddddddddd",
+  "..........................................dddddbbddd...........ddddddddldddd.........g...g............................................................ssss.............................................................................lppppp.lppppp......l......b.......b.....b........l.b..lddddddddddddddddddddddddsddddddddd",
+  "..........................................dddddbbddd..........dddddddddldddd.........pplpp............................................................ssss.............................................................................l......l...........l.............................l....ldddddddddddddddddddddddddddddddddd",
+  "..........................................dddddbbddd.........ddddddddddlddddd..........l.................g...g.............................g...g......sdss.............................................................................l......l...........l.............................l....ldddddddddddddddddddddddddddddddddd",
+  "..........................................dddddbbddd......dddddddddddddldddddddd.......l.................pplpp.............................pplpp......ssdd.....................................................................lddddddddddddldddddddddddddddlddddddddddlddlddddddddddddddldddddddddddddddddddddddddddddddddddddd",
+  "..........................................................dddddsdddddddldddddddd.......l...................l.................................l........dsss....................................bbbbbbblbb.......................lddddddddddddldddddddddddddddlddddddddddlddl...dddddddddddlddddddssssdddddddddddddddddddddddddddd",
+  "...........................................................ddddddddddddlddddd..........l...................l.................bbbbbbbblbb.....l........sdds.......bbbbbbblbb............g......b......l.b.......................lddddddddddddldddddddddddddddlddddddddddlddl.....d........lddddssssssdddddddddddddddddddddddddddd",
+  "............................................................dddddddddddldddd...........l...................l.................b.......l.b.....l........sssd.......b......l.b......lpppppp......b......l.b.......................lddddddddddddldddddddddddddddlddddddddddldd...............ldddsssssssdddddddddddddddddddddddddddd",
+  "ddddddddddpppppppddddd~~~~~~~dd~~~~~~ddddddddddddddddddddd...ddddddddddlddd.....ddlddddddddddd.............l.................b.......l.b.....l........ssss.......b......l.b......l............bppppppl.b...................lddldddddddddddddldddsdddddddddssl...dddddddldddddd...........lsssssssssssddddddssddddddddddddddddddd",
+  "dddddddddd.......ddddd~~~~~~~dd~~~~~~dddddddddddddssddddddd...dddddddddl.......dddlddddddddddd..g..........l.........................l.......l........ssds..............l.....g..l...................l.....................lddlddddddsssssddlsssssddddddddssl....ddddddldddddddd.ddddddss.sssssssssssssdssssssdddddddddddddsdddd",
+  "dddddddddd.......dddddd~~~~~~dd~~~~~ddddddddddddddssdddddddd...dddd...dl..........ldddddddddddldd..........l....g........g...........l.......l........sssd..............l.....g..l........g..........l.....g............g..lddldddddddsssdddlddddddddddddddd.......ddddldddddddddddddddssssssssssdddddddddsssddddddddddddddddddd",
+  "dddddddddd.......dddddd~~~~~~dd~~~~~ddddsddddddddsssddddddddd.....................ldddddddddddldddddddddldddddddd..pp....dddddddddddddddddddddddddd~~~ssss~~~ddddddddddddlddddlddddddddddlldddldddddddddddldddddddddddldddddddldddddddddddddlddddddddddddddddsss.......ldddddddddddddddssssssssddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddd~~~~~dd~~~~ddddssssddddddsssdddddddddd......ppp.ppp.dd.....dddddddddddldddddddddldddddddd........dddddddddddddddddddddddddd~~~ssss~~~ddddddddddddldd.dlddddddddddlldddldddddddddddlddd........ldddddddldddddddddddddldddddddddddddddddsss.......dddddddddddddddsssssssdddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddd~d~d~dd~~~~ddsssssssssssssssdddddddddss............sssddddddddddddddddlddddssssdldddddddddddddddddddddddddddddssssddddddddd~~~~~~~~~~ddsssdddddddl....l..........ll...l...sssdddddldd.........ldddddddldddd...ddddddlddddddddsddddddddsssss....dddddddddddddddsssssssddddddddddddddddddddsddddddddddddds",
+  "dddddddddd.......dddddddddddddddddddddddddssssssssssddddddddddds..........ssddddddddddddddddddl.........ldddddddddddddddddddddddddddddssssddddddddd~~~~~~~~~~ddddddddddddl....l..........l....l...........l............dddddddl.............ldddddddsssdddddddsssssdddddddddddddddddddddsssddddddddddddddddddddddsddddddddddddds",
+  "dddddddddd.......ddddddddddddddddddddddddddsssssssssddddddddddddddddddddddddddddddddddddddddddl.........ldddddddddddddddddddddddddddddssssddddddddd~~~~~~~~~~dddddddddddd...d.l...............l...........l...ddddddddddddddddl.............ldddddddsssddddddsssssddddddddddddsdddddddddddddddddddddddddddddssssssddddddddddddds",
+  "dddddddddd.......dddddddddddddddddddddddddddssssssssdddddddddddddddddddddddddddddddddddddddddd...........ddddddddddddddddddddddddddddsssssddddddddddddsddddddddddddddddddddddd.................ddd...........ddddddddddsssssss.....ddd.......sdddddssssssdddssssssddddddddddssssssdddddddddddddddddddddddddsssssssssssssssssssdd",
+  "ddddddddds.......dddddddddddddddddddddddddddssssssssssssddddddddddddddddddddddddddddddddddddddddsssssssdddddddsssssssdddddddddddddssssssssddddddddddddsddddddddddddddddddddddddddddddsssssddddddddsssssdddldddddddddddssssssssdddddddd~~~sssssssssssssssssssssssssdddddddssssssssssdddddddddddddddddddddddssssssssssssssssssssdd",
+  "xxxxxxxxxx.......xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
  ],
  "back": [
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................................................................................................................................................................................................................................................................",
-  "................................................................................d.d.............................................................................................................................................................................................................................................",
-  "...............................................................................ddddddddddddd...................................................................................................................................ssssssssss...............sssssssssssss...........................................................",
-  "...............................................................................ddddddddddddd...................................................................................................................................ssssssssss...............sssssssssssss...........................................................",
-  "...............................................................................ddddddddddddd.......................................................................sssssssssss.................................................ssWssWssss...............ssWssWssWssss...........................................................",
-  "...............................................................................ddddddddddddd.......................................................................sssssssssss............sssssssss............................ssssssssss...............sssssssssssss...........................................................",
-  ".....................................................ddddd.....................ddddddddddddd.......................................................................ssWssWssWss............sssssssss............................ssssssssss...............sssssssssssss...........................................................",
-  "..................................d.............d..ddddddddd...................ddddddddddddd..................................................d....................sssssssssss............ssWssWsss.............................................................d....................ddddddddddd................................",
-  "...........ddddddd..............dddddddd........ddddddddddddd......d.....d......d.d...............................................ddddddddddddddddddd..............sssssssssss............sssssssss....................dddddddddddddddddddddddddddddddddddddddddddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddd",
-  ".........ddddddddddd............dddddddd........ddddddddddddddddddddddddddddddddddddddddddddddd...................................ddddddddddddddddddd....d.........sssssssssss............sssssssss....................dddddddddddddddddddddddddddddddddddddddddddddddddd.......ddddd...........dddddddddddddddddddddddddddddddd",
-  "dddddddddddddddddddddddddddddddddddddddd........ddddddddddddddddddddddddddddddddddddddddddddddd.............................dddddddddddddddddddddddddddddddddd............................sssssssss....................ddddddddddddddddddddddddddddddddddddddddddddddddddddd....dddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..........................ddddddddddddddddddddddddddddddddddddddddddddddddddddddd....................................ddddddddddddddddddddddddddddddddddddddddddddddddddddd....dddddddddddddddddddddddddddddddddddddddddddddddd",
-  "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd....dd....dddddddddddddddddddddddddddddddddddddddddddddddddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddddddddddddddddddddddddddddddddd........ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddddddddddddddddddddddddddddddddd........ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddd"
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd......................................................................................................................................................................",
+  "......................................................................................................................................................dddd..............................................................................wwwww..wwwww............................................................................",
+  ".......................................................................d..............................................................................dddd..............................................................................wwwww..wwwww...........................ssssssssssss.....................................",
+  "...................................................................d...d..............................................................................dddd..............................................................................wwwww..wwwww..............sssssss......ssssssssssss.......dddddddddddddddddddddddddddddd",
+  "...............................................................d..dddddd..............................................................................dddd........................................................................................................sssssss......ssWssWssWsss...dddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd...........ddddddddddddd..........................................................................dddd.....................................................................................................sssssssssssss...ssssssssssss...dddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd..........dddddddddddddd..........................................................................dddd.....................................................................................................sssssssssssss...ssssssssssss...dddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd.........dddddddddddddddd.........................................................................dddd..................................................................................d...............d..........d..d..............d....dddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd......dddddddddddddddddddddd......................................................................dddd....................................ssssssssss........................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd......dddddddddddddddddddddd.............................................sssssssssss..............dddd.......ssssssssss...................ssssssssss........................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "..........................................dddddddddd......dddddddddddddddddddddd.............................................sssssssssss..............dddd.......ssssssssss...................ssWssWssss........................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "..........................................................dddddddddddddddddddddd..d..........................................ssWssWssWss..............dddd.......ssWssWssss...................ssssssssss......................d.dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd...............................sssssssssss..............dddd.......ssssssssss...................ssssssssss....................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..............................sssssssssss..............dddd.......ssssssssss...................ssssssssss....................dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.......d........dddddddd.............................dddd...............d....d..........dd...d...........d...........d.....dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd........ddddddddddddddddddddddddddddd....dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "dddddddddd.......ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
  ],
  "spawn": {
   "x": 3,
-  "y": 14
+  "y": 19
  },
  "exit": {
-  "vehicle": "plane",
-  "x": 309,
-  "y": 12
+  "vehicle": "chopper",
+  "x": 314,
+  "y": 10
  },
  "boss": null,
  "entities": [
   {
    "kind": "enemy",
-   "type": "shield",
-   "x": 10,
-   "y": 13
+   "type": "fish",
+   "x": 32,
+   "y": 21
   },
   {
    "kind": "enemy",
-   "type": "dog",
-   "x": 13,
-   "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "drone",
-   "x": 17,
-   "y": 7
+   "type": "heavy",
+   "x": 38,
+   "y": 19
   },
   {
    "kind": "enemy",
    "type": "sniper",
-   "x": 32,
-   "y": 14
+   "x": 46,
+   "y": 19
   },
   {
    "kind": "enemy",
-   "type": "dog",
-   "x": 25,
-   "y": 14
+   "type": "shield",
+   "x": 48,
+   "y": 19
   },
   {
    "kind": "enemy",
-   "type": "heavy",
-   "x": 25,
-   "y": 14
-  },
-  {
-   "kind": "enemy",
-   "type": "heavy",
-   "x": 34,
+   "type": "shield",
+   "x": 48,
    "y": 12
   },
   {
    "kind": "enemy",
-   "type": "grunt",
-   "x": 59,
-   "y": 11
-  },
-  {
-   "kind": "enemy",
-   "type": "grunt",
-   "x": 59,
-   "y": 11
+   "type": "shield",
+   "x": 60,
+   "y": 22
   },
   {
    "kind": "enemy",
    "type": "shield",
    "x": 65,
-   "y": 13
+   "y": 26
   },
   {
    "kind": "enemy",
-   "type": "sniper",
+   "type": "dog",
+   "x": 69,
+   "y": 26
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
    "x": 70,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 68,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "heavy",
-   "x": 80,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "grunt",
-   "x": 88,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "dog",
-   "x": 81,
-   "y": 6
+   "y": 23
   },
   {
    "kind": "enemy",
    "type": "drone",
+   "x": 73,
+   "y": 21
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
+   "x": 74,
+   "y": 23
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 69,
+   "y": 11
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
+   "x": 73,
+   "y": 12
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 86,
+   "y": 13
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 84,
+   "y": 19
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
    "x": 97,
-   "y": 10
+   "y": 21
   },
   {
    "kind": "enemy",
    "type": "shield",
-   "x": 98,
-   "y": 16
+   "x": 94,
+   "y": 21
   },
   {
    "kind": "enemy",
-   "type": "shield",
+   "type": "grunt",
    "x": 96,
-   "y": 15
+   "y": 20
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
+   "x": 102,
+   "y": 22
   },
   {
    "kind": "enemy",
    "type": "sniper",
-   "x": 114,
-   "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "bomber",
-   "x": 116,
-   "y": 12
+   "x": 106,
+   "y": 15
   },
   {
    "kind": "enemy",
    "type": "shield",
-   "x": 110,
-   "y": 16
-  },
-  {
-   "kind": "enemy",
-   "type": "grunt",
    "x": 119,
-   "y": 16
+   "y": 24
   },
   {
    "kind": "enemy",
-   "type": "drone",
+   "type": "sniper",
+   "x": 116,
+   "y": 24
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 115,
+   "y": 24
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 127,
+   "y": 22
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
    "x": 132,
-   "y": 7
+   "y": 22
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 130,
+   "y": 17
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 140,
+   "y": 15
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
+   "x": 143,
+   "y": 14
+  },
+  {
+   "kind": "enemy",
+   "type": "fish",
+   "x": 148,
+   "y": 25
+  },
+  {
+   "kind": "enemy",
+   "type": "fish",
+   "x": 155,
+   "y": 25
   },
   {
    "kind": "enemy",
    "type": "heavy",
-   "x": 129,
-   "y": 14
-  },
-  {
-   "kind": "enemy",
-   "type": "grunt",
-   "x": 141,
-   "y": 8
-  },
-  {
-   "kind": "enemy",
-   "type": "drone",
-   "x": 143,
-   "y": 3
-  },
-  {
-   "kind": "enemy",
-   "type": "drone",
-   "x": 137,
-   "y": 7
+   "x": 158,
+   "y": 22
   },
   {
    "kind": "enemy",
    "type": "shield",
-   "x": 144,
-   "y": 12
+   "x": 163,
+   "y": 22
   },
   {
    "kind": "enemy",
-   "type": "drone",
-   "x": 154,
-   "y": 9
+   "type": "dog",
+   "x": 167,
+   "y": 22
   },
   {
    "kind": "enemy",
    "type": "sniper",
-   "x": 154,
-   "y": 14
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
    "x": 166,
-   "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "dog",
-   "x": 165,
-   "y": 15
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
-   "x": 170,
-   "y": 15
+   "y": 17
   },
   {
    "kind": "enemy",
    "type": "sniper",
-   "x": 168,
-   "y": 9
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 177,
-   "y": 15
-  },
-  {
-   "kind": "enemy",
-   "type": "grunt",
-   "x": 189,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "dog",
-   "x": 188,
-   "y": 16
+   "x": 180,
+   "y": 18
   },
   {
    "kind": "enemy",
    "type": "bomber",
-   "x": 191,
-   "y": 16
+   "x": 176,
+   "y": 22
   },
   {
    "kind": "enemy",
-   "type": "heavy",
-   "x": 210,
-   "y": 16
+   "type": "shield",
+   "x": 184,
+   "y": 22
   },
   {
    "kind": "enemy",
-   "type": "grunt",
-   "x": 203,
+   "type": "drone",
+   "x": 193,
+   "y": 14
+  },
+  {
+   "kind": "enemy",
+   "type": "drone",
+   "x": 192,
+   "y": 17
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 196,
+   "y": 22
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 195,
    "y": 16
   },
   {
    "kind": "enemy",
    "type": "sniper",
    "x": 208,
-   "y": 17
+   "y": 22
   },
   {
    "kind": "enemy",
-   "type": "shield",
-   "x": 219,
-   "y": 12
+   "type": "dog",
+   "x": 212,
+   "y": 22
   },
   {
    "kind": "enemy",
-   "type": "bomber",
-   "x": 225,
-   "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 229,
-   "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 228,
-   "y": 7
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 244,
-   "y": 12
+   "type": "dog",
+   "x": 213,
+   "y": 22
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 238,
+   "x": 222,
+   "y": 19
+  },
+  {
+   "kind": "enemy",
+   "type": "drone",
+   "x": 226,
+   "y": 10
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 234,
    "y": 12
   },
   {
    "kind": "enemy",
    "type": "dog",
-   "x": 250,
+   "x": 235,
    "y": 12
   },
   {
    "kind": "enemy",
-   "type": "bomber",
-   "x": 257,
+   "type": "dog",
+   "x": 241,
    "y": 12
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
-   "x": 281,
-   "y": 14
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 283,
-   "y": 14
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 285,
-   "y": 14
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 298,
+   "x": 233,
    "y": 8
   },
   {
    "kind": "enemy",
-   "type": "shield",
-   "x": 294,
-   "y": 12
+   "type": "heavy",
+   "x": 233,
+   "y": 8
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 249,
+   "y": 8
   },
   {
    "kind": "enemy",
    "type": "bomber",
-   "x": 303,
-   "y": 12
+   "x": 260,
+   "y": 15
   },
   {
    "kind": "enemy",
-   "type": "grunt",
+   "type": "sniper",
    "x": 262,
-   "y": 16
+   "y": 15
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 263,
+   "y": 7
+  },
+  {
+   "kind": "enemy",
+   "type": "drone",
+   "x": 273,
+   "y": 10
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 279,
+   "y": 15
+  },
+  {
+   "kind": "enemy",
+   "type": "dog",
+   "x": 292,
+   "y": 10
+  },
+  {
+   "kind": "enemy",
+   "type": "shield",
+   "x": 296,
+   "y": 10
+  },
+  {
+   "kind": "enemy",
+   "type": "bomber",
+   "x": 302,
+   "y": 10
+  },
+  {
+   "kind": "enemy",
+   "type": "bomber",
+   "x": 306,
+   "y": 10
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 78,
-   "y": 18
+   "x": 182,
+   "y": 28
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 41,
-   "y": 18
+   "x": 77,
+   "y": 23
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 148,
-   "y": 16
+   "x": 177,
+   "y": 27
   },
   {
    "kind": "enemy",
    "type": "grunt",
-   "x": 74,
-   "y": 17
+   "x": 274,
+   "y": 20
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 229,
+   "y": 27
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 208,
+   "y": 26
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 99,
+   "y": 28
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 194,
+   "y": 28
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 258,
+   "y": 24
   },
   {
    "kind": "prop",
    "type": "crate",
    "x": 6,
-   "y": 14,
+   "y": 19,
    "item": "grenade"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 19,
-   "y": 13,
-   "item": "ammo"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 32,
-   "y": 12,
-   "item": "minigun"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 53,
-   "y": 10
   },
   {
    "kind": "prop",
    "type": "cage",
-   "x": 85,
-   "y": 13
+   "x": 29,
+   "y": 19
   },
   {
    "kind": "prop",
    "type": "crate",
-   "x": 115,
-   "y": 16,
-   "item": "armor"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 125,
-   "y": 14,
-   "item": "flamer"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 131,
-   "y": 12
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 142,
-   "y": 12,
-   "item": "grenade"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 157,
-   "y": 14,
-   "item": "grenade"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 150,
-   "y": 14
-  },
-  {
-   "kind": "prop",
-   "type": "cage",
-   "x": 167,
-   "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 180,
-   "y": 16,
-   "item": "shotgun"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 190,
-   "y": 16,
-   "item": "armor"
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 207,
-   "y": 17,
-   "item": "minigun"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 219,
-   "y": 12
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 227,
-   "y": 12,
-   "item": "speed"
-  },
-  {
-   "kind": "prop",
-   "type": "flamejet",
-   "x": 237,
-   "y": 12
-  },
-  {
-   "kind": "prop",
-   "type": "spikes",
-   "x": 239,
-   "y": 13
-  },
-  {
-   "kind": "prop",
-   "type": "spikes",
-   "x": 240,
-   "y": 13
-  },
-  {
-   "kind": "prop",
-   "type": "spikes",
-   "x": 243,
-   "y": 13
-  },
-  {
-   "kind": "prop",
-   "type": "saw",
-   "x": 266,
-   "y": 9,
-   "x2": 270
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 287,
-   "y": 14,
-   "item": "armor"
+   "x": 26,
+   "y": 25,
+   "item": "c4"
   },
   {
    "kind": "prop",
    "type": "mine",
-   "x": 289,
-   "y": 12
+   "x": 34,
+   "y": 25
   },
   {
    "kind": "prop",
-   "type": "crate",
-   "x": 299,
-   "y": 12,
-   "item": "flamer"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 260,
-   "y": 16
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 266,
-   "y": 17,
-   "item": "flamer"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 77,
-   "y": 18
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 81,
-   "y": 17,
-   "item": "armor"
-  },
-  {
-   "kind": "prop",
-   "type": "cage",
+   "type": "crusher",
    "x": 47,
-   "y": 18,
-   "item": "shotgun"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 146,
-   "y": 16
-  },
-  {
-   "kind": "prop",
-   "type": "crate",
-   "x": 152,
-   "y": 18,
-   "item": "ammo"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 71,
    "y": 17
   },
   {
    "kind": "prop",
    "type": "crate",
-   "x": 79,
-   "y": 17,
+   "x": 63,
+   "y": 25,
+   "item": "flamer"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 65,
+   "y": 26
+  },
+  {
+   "kind": "prop",
+   "type": "crusher",
+   "x": 68,
+   "y": 22
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 99,
+   "y": 22
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 129,
+   "y": 22,
+   "item": "grenade"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 152,
+   "y": 27,
+   "item": "armor"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 165,
+   "y": 22,
    "item": "ammo"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 181,
+   "y": 22,
+   "item": "armor"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 215,
+   "y": 22,
+   "item": "flamer"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 225,
+   "y": 15,
+   "item": "rocket"
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 233,
+   "y": 12,
+   "item": "health"
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 240,
+   "y": 12,
+   "item": "life"
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 261,
+   "y": 15
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 275,
+   "y": 15,
+   "item": "grenade"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 178,
+   "y": 28
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 189,
+   "y": 28,
+   "item": "rocket"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 75,
+   "y": 23
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 81,
+   "y": 24,
+   "item": "shotgun"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 184,
+   "y": 27,
+   "item": "grenade"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 270,
+   "y": 20
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 280,
+   "y": 20,
+   "item": "shotgun"
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 226,
+   "y": 28
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 235,
+   "y": 28,
+   "item": "ammo"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 213,
+   "y": 26,
+   "item": "health"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 103,
+   "y": 28,
+   "item": "c4"
+  },
+  {
+   "kind": "prop",
+   "type": "crate",
+   "x": 201,
+   "y": 28,
+   "item": "c4"
+  },
+  {
+   "kind": "prop",
+   "type": "cage",
+   "x": 262,
+   "y": 25,
+   "item": "life"
   },
   {
    "kind": "scenery",
    "type": "rope",
-   "x": 39,
-   "y": 12,
+   "x": 9,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "rope",
+   "x": 17,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "bones",
+   "x": 74,
+   "y": 25,
    "flip": true
   },
   {
    "kind": "scenery",
-   "type": "rope",
-   "x": 48,
+   "type": "post",
+   "x": 85,
+   "y": 19,
+   "h": 6
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 89,
+   "y": 19,
+   "h": 6
+  },
+  {
+   "kind": "scenery",
+   "type": "roof_tent",
+   "x": 87,
    "y": 12
   },
   {
    "kind": "scenery",
    "type": "post",
-   "x": 112,
-   "y": 16,
-   "h": 4
+   "x": 105,
+   "y": 22,
+   "h": 7
   },
   {
    "kind": "scenery",
    "type": "post",
-   "x": 117,
-   "y": 16,
-   "h": 4
+   "x": 109,
+   "y": 22,
+   "h": 7
   },
   {
    "kind": "scenery",
-   "type": "watertower",
-   "x": 119,
-   "y": 16
+   "type": "roof_tent",
+   "x": 107,
+   "y": 14,
+   "flip": true
   },
   {
    "kind": "scenery",
-   "type": "generator",
-   "x": 110,
-   "y": 16
+   "type": "sign",
+   "x": 111,
+   "y": 22
   },
   {
    "kind": "scenery",
    "type": "post",
    "x": 139,
-   "y": 12,
-   "h": 4
+   "y": 22,
+   "h": 7
   },
   {
    "kind": "scenery",
    "type": "post",
-   "x": 144,
-   "y": 12,
-   "h": 4
+   "x": 143,
+   "y": 22,
+   "h": 7
   },
   {
    "kind": "scenery",
-   "type": "watertower",
-   "x": 144,
-   "y": 12,
+   "type": "roof_tent",
+   "x": 141,
+   "y": 14,
    "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "generator",
-   "x": 137,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "bones",
-   "x": 204,
-   "y": 16
   },
   {
    "kind": "scenery",
    "type": "sign",
-   "x": 275,
-   "y": 12
+   "x": 146,
+   "y": 22
   },
   {
    "kind": "scenery",
    "type": "post",
-   "x": 296,
-   "y": 12,
+   "x": 178,
+   "y": 22,
    "h": 4
   },
   {
    "kind": "scenery",
    "type": "post",
-   "x": 301,
-   "y": 12,
+   "x": 183,
+   "y": 22,
    "h": 4
   },
   {
    "kind": "scenery",
    "type": "watertower",
-   "x": 303,
-   "y": 12,
-   "flip": true
+   "x": 184,
+   "y": 22
   },
   {
    "kind": "scenery",
    "type": "generator",
-   "x": 294,
-   "y": 12
+   "x": 176,
+   "y": 22
   },
   {
    "kind": "scenery",
-   "type": "boulder",
-   "x": 4,
-   "y": 14
-  },
-  {
-   "kind": "scenery",
-   "type": "bones",
-   "x": 12,
-   "y": 12,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 21,
-   "y": 14
-  },
-  {
-   "kind": "scenery",
-   "type": "boulder",
-   "x": 26,
-   "y": 14
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 35,
-   "y": 12,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 56,
-   "y": 10
-  },
-  {
-   "kind": "scenery",
-   "type": "bush",
-   "x": 65,
-   "y": 13
-  },
-  {
-   "kind": "scenery",
-   "type": "tumbleweed",
-   "x": 75,
-   "y": 13,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "bones",
-   "x": 78,
-   "y": 13
+   "type": "campfire",
+   "x": 210,
+   "y": 22
   },
   {
    "kind": "scenery",
    "type": "tent",
-   "x": 84,
-   "y": 6
+   "x": 205,
+   "y": 22,
+   "flip": true
   },
   {
    "kind": "scenery",
-   "type": "obelisk",
-   "x": 87,
-   "y": 6
+   "type": "crate_stack",
+   "x": 214,
+   "y": 22
   },
   {
    "kind": "scenery",
-   "type": "boulder",
-   "x": 92,
-   "y": 13,
+   "type": "enemyflag",
+   "x": 216,
+   "y": 22,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 232,
+   "y": 15,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 236,
+   "y": 15,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "roof_tent",
+   "x": 234,
+   "y": 9,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 239,
+   "y": 15
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 243,
+   "y": 15
+  },
+  {
+   "kind": "scenery",
+   "type": "roof_tent",
+   "x": 241,
+   "y": 9
+  },
+  {
+   "kind": "scenery",
+   "type": "enemyflag",
+   "x": 244,
+   "y": 15,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 248,
+   "y": 15,
+   "h": 7
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 252,
+   "y": 15,
+   "h": 7
+  },
+  {
+   "kind": "scenery",
+   "type": "roof_tent",
+   "x": 250,
+   "y": 7,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "statue",
+   "x": 261,
+   "y": 7,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "enemyflag",
+   "x": 261,
+   "y": 7,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "bush",
+   "x": 20,
+   "y": 19,
    "flip": true
   },
   {
    "kind": "scenery",
    "type": "tumbleweed",
-   "x": 98,
-   "y": 16
+   "x": 30,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "watertower",
+   "x": 50,
+   "y": 12
   },
   {
    "kind": "scenery",
    "type": "cactus",
-   "x": 101,
-   "y": 16,
+   "x": 64,
+   "y": 12,
    "flip": true
   },
   {
    "kind": "scenery",
-   "type": "bones",
-   "x": 130,
-   "y": 12
+   "type": "bush",
+   "x": 68,
+   "y": 11,
+   "flip": true
   },
   {
    "kind": "scenery",
    "type": "cactus",
-   "x": 133,
-   "y": 12
+   "x": 73,
+   "y": 12,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "cactus",
+   "x": 76,
+   "y": 14,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "boulder",
+   "x": 80,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "cactus",
+   "x": 83,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "bush",
+   "x": 93,
+   "y": 19
+  },
+  {
+   "kind": "scenery",
+   "type": "cactus",
+   "x": 97,
+   "y": 22
+  },
+  {
+   "kind": "scenery",
+   "type": "bush",
+   "x": 117,
+   "y": 24,
+   "flip": true
   },
   {
    "kind": "scenery",
    "type": "boulder",
    "x": 136,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "tumbleweed",
-   "x": 154,
-   "y": 14,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "bones",
-   "x": 159,
-   "y": 15
+   "y": 22
   },
   {
    "kind": "scenery",
    "type": "boulder",
-   "x": 177,
-   "y": 15
+   "x": 158,
+   "y": 22
   },
   {
    "kind": "scenery",
-   "type": "tent",
-   "x": 195,
-   "y": 16
+   "type": "boulder",
+   "x": 176,
+   "y": 22
+  },
+  {
+   "kind": "scenery",
+   "type": "boulder",
+   "x": 184,
+   "y": 22,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "boulder",
+   "x": 207,
+   "y": 22,
+   "flip": true
   },
   {
    "kind": "scenery",
    "type": "palm",
-   "x": 198,
-   "y": 16
+   "x": 246,
+   "y": 15
+  },
+  {
+   "kind": "scenery",
+   "type": "well",
+   "x": 284,
+   "y": 15
   },
   {
    "kind": "scenery",
    "type": "cactus",
-   "x": 203,
-   "y": 16
-  },
-  {
-   "kind": "scenery",
-   "type": "obelisk",
-   "x": 207,
-   "y": 17,
+   "x": 290,
+   "y": 10,
    "flip": true
   },
   {
    "kind": "scenery",
    "type": "cactus",
-   "x": 212,
-   "y": 16
+   "x": 294,
+   "y": 10,
+   "flip": true
   },
   {
    "kind": "scenery",
-   "type": "tumbleweed",
-   "x": 216,
-   "y": 12,
-   "flip": true
+   "type": "boulder",
+   "x": 301,
+   "y": 10
   },
   {
    "kind": "scenery",
    "type": "cactus",
-   "x": 233,
-   "y": 12,
-   "flip": true
+   "x": 304,
+   "y": 10
   },
   {
    "kind": "scenery",
-   "type": "bush",
-   "x": 237,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 241,
-   "y": 12,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "tumbleweed",
-   "x": 261,
-   "y": 12,
+   "type": "tent",
+   "x": 310,
+   "y": 10,
    "flip": true
   },
   {
    "kind": "scenery",
    "type": "tent",
-   "x": 274,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "boulder",
-   "x": 277,
-   "y": 14,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 293,
-   "y": 12,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "bones",
-   "x": 302,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "obelisk",
-   "x": 307,
-   "y": 12,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "cactus",
-   "x": 315,
-   "y": 12,
-   "flip": true
+   "x": 313,
+   "y": 10
   }
+ ],
+ "anchors": [
+  [
+   150,
+   11
+  ],
+  [
+   151,
+   11
+  ],
+  [
+   152,
+   11
+  ],
+  [
+   153,
+   11
+  ],
+  [
+   150,
+   23
+  ],
+  [
+   151,
+   23
+  ],
+  [
+   152,
+   23
+  ],
+  [
+   153,
+   23
+  ]
  ],
  "description": "Bunkers, trenches and outposts guard the desert oasis."
 }

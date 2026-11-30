@@ -16,18 +16,18 @@
   ".......................................................................m..............................",
   ".......................................................................m..............................",
   ".......................................................................m..............................",
-  ".......................................................................m..............................",
-  ".......................................................................m..............................",
-  ".......................................................................m..............................",
-  ".........................................dddddd........................m..............................",
-  "........................................lddddddd......................................................",
-  "......................................ddlddddddddd....................................................",
-  "dddddddddd...........................dddl...ddddddd.....................dddddddddddddddddddddddddddddd",
-  "dddddddddd..ddddddddddddddddddd...dddddd.........................ddddddddddddddddddddddddddddddddddddd",
-  "dddddsssss..dddddddddddddddddddddddddddddddd...........ddddddddddddddddddddddddddddddddddsssdddddddddd",
-  "dddddddsss..ssssssdddddddddssssddddddddddddddddddddddddddddddddddddddddddddddddddddddddsssssdddddddddd",
-  "ddddddddss..sssddddddddddddssssddddddddddddddddddddddddddddddddddddddddddddddddddddddssssssssddddddddd",
-  "xxxxxxxxxx..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  "......................................................g................m..............................",
+  "................................................lpppppp................m..............................",
+  "................................................l..................d...m..............................",
+  ".............................................g..l..................d..................................",
+  "...........pp......................ddd.......g..l........g.........d..................................",
+  "..................................gddddddddldddddddddddddldddd.....d..................................",
+  "dddddddddd....dddddddddddddddddddddddddddddldddddddddddddldddd..dddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddddddddddddddddddddddl............dldddd..dddddddddddddddddddddddddddddddddddddd",
+  "ddddddddddddddddddddssddddddddddddddddddddd..............ldddd..ddddddddddddddddddddssssssssssssssssss",
+  "dddddddddssddddddddssssdddddddddddddddddddddssssdddddddd..dddd..dddddddddddddddddddsssssssdddddddddddd",
+  "dddddddddssssddddsssssssdddddddddssssddddddddddddddddddddddddd..dddddddddddddddddddssssssddddddddddddd",
+  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
  ],
  "back": [
   "......................................................................................................",
@@ -41,15 +41,15 @@
   "......................................................................................................",
   "......................................................................................................",
   "......................................................................................................",
-  "......................................................................................................",
-  "........................................ddddddd.......................................................",
-  "........................................dddddddd......................................................",
-  "......................................dddddddddddd....................................................",
-  "dddddddddd...........................dddddddddddddddddd.................dddddddddddddddddddddddddddddd",
-  "dddddddddd..ddddddddddddddddddd...ddddddddddddddddddddd..........ddddddddddddddddddddddddddddddddddddd",
-  "dddddddddd..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddd..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-  "dddddddddd..dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  "...................................................................d..................................",
+  "...................................................................d..................................",
+  "...................................ddd.....d.............d.........d..................................",
+  "...................................ddddddddddddddddddddddddddd.....d..................................",
+  "dddddddddd....dddddddddddddddddddddddddddddddddddddddddddddddd..dddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..dddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..dddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..dddddddddddddddddddddddddddddddddddddd",
+  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd..dddddddddddddddddddddddddddddddddddddd"
  ],
  "spawn": {
   "x": 3,
@@ -62,68 +62,74 @@
  "entities": [
   {
    "kind": "enemy",
-   "type": "bomber",
-   "x": 21,
-   "y": 15
-  },
-  {
-   "kind": "enemy",
    "type": "sniper",
-   "x": 19,
-   "y": 15
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
-   "x": 38,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "heavy",
-   "x": 45,
-   "y": 11
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
-   "x": 39,
-   "y": 13
-  },
-  {
-   "kind": "enemy",
-   "type": "shield",
-   "x": 46,
-   "y": 11
-  },
-  {
-   "kind": "enemy",
-   "type": "sniper",
-   "x": 59,
-   "y": 16
+   "x": 20,
+   "y": 14
   },
   {
    "kind": "enemy",
    "type": "dog",
-   "x": 64,
-   "y": 16
+   "x": 24,
+   "y": 14
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 35,
+   "y": 14
   },
   {
    "kind": "enemy",
    "type": "shield",
-   "x": 57,
-   "y": 16
-  },
-  {
-   "kind": "enemy",
-   "type": "bomber",
-   "x": 69,
-   "y": 20
+   "x": 30,
+   "y": 14
   },
   {
    "kind": "enemy",
    "type": "grunt",
+   "x": 42,
+   "y": 13
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 36,
+   "y": 12
+  },
+  {
+   "kind": "enemy",
+   "type": "drone",
+   "x": 34,
+   "y": 8
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 51,
+   "y": 9
+  },
+  {
+   "kind": "enemy",
+   "type": "sniper",
+   "x": 53,
+   "y": 9
+  },
+  {
+   "kind": "enemy",
+   "type": "drone",
    "x": 47,
+   "y": 8
+  },
+  {
+   "kind": "enemy",
+   "type": "heavy",
+   "x": 55,
+   "y": 13
+  },
+  {
+   "kind": "enemy",
+   "type": "grunt",
+   "x": 50,
    "y": 17
   },
   {
@@ -135,167 +141,219 @@
   },
   {
    "kind": "prop",
-   "type": "mine",
-   "x": 17,
+   "type": "acid",
+   "x": 10,
    "y": 15
   },
   {
    "kind": "prop",
-   "type": "mine",
+   "type": "acid",
+   "x": 11,
+   "y": 15
+  },
+  {
+   "kind": "prop",
+   "type": "acid",
+   "x": 12,
+   "y": 15
+  },
+  {
+   "kind": "prop",
+   "type": "acid",
+   "x": 13,
+   "y": 15
+  },
+  {
+   "kind": "prop",
+   "type": "flamejet",
    "x": 19,
-   "y": 15
+   "y": 14
   },
   {
    "kind": "prop",
    "type": "flamejet",
-   "x": 21,
+   "x": 22,
+   "y": 14
+  },
+  {
+   "kind": "prop",
+   "type": "spikes",
+   "x": 25,
    "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "flamejet",
-   "x": 24,
-   "y": 15
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
-   "x": 31,
-   "y": 16
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
-   "x": 32,
-   "y": 16
-  },
-  {
-   "kind": "prop",
-   "type": "acid",
-   "x": 33,
-   "y": 16
   },
   {
    "kind": "prop",
    "type": "crate",
-   "x": 43,
-   "y": 11,
-   "item": "health"
-  },
-  {
-   "kind": "prop",
-   "type": "barrel",
-   "x": 44,
-   "y": 11
+   "x": 52,
+   "y": 13,
+   "item": "rocket"
   },
   {
    "kind": "prop",
    "type": "barrel",
    "x": 56,
-   "y": 16
+   "y": 13
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 68,
+   "y": 20
+  },
+  {
+   "kind": "prop",
+   "type": "barrel",
+   "x": 47,
+   "y": 17
   },
   {
    "kind": "prop",
    "type": "crate",
-   "x": 67,
-   "y": 15,
-   "item": "minigun"
-  },
-  {
-   "kind": "prop",
-   "type": "cage",
-   "x": 53,
-   "y": 17,
-   "item": "shotgun"
+   "x": 56,
+   "y": 18,
+   "item": "armor"
   },
   {
    "kind": "pickup",
    "item": "rocket",
    "x": 67,
-   "y": 15
+   "y": 14
   },
   {
    "kind": "pickup",
    "item": "armor",
    "x": 65,
-   "y": 15
-  },
-  {
-   "kind": "scenery",
-   "type": "jungletree",
-   "x": 6,
-   "y": 14,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "flowers",
-   "x": 9,
-   "y": 14,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "palm",
-   "x": 23,
-   "y": 15,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "flowers",
-   "x": 27,
-   "y": 15
-  },
-  {
-   "kind": "scenery",
-   "type": "palm",
-   "x": 39,
-   "y": 13
-  },
-  {
-   "kind": "scenery",
-   "type": "fern",
-   "x": 47,
-   "y": 12
-  },
-  {
-   "kind": "scenery",
-   "type": "flowers",
-   "x": 58,
-   "y": 16,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "bush",
-   "x": 65,
-   "y": 15
-  },
-  {
-   "kind": "scenery",
-   "type": "bamboo",
-   "x": 73,
-   "y": 14,
-   "flip": true
-  },
-  {
-   "kind": "scenery",
-   "type": "fern",
-   "x": 83,
    "y": 14
   },
   {
    "kind": "scenery",
-   "type": "stump",
-   "x": 86,
+   "type": "post",
+   "x": 49,
+   "y": 13,
+   "h": 4
+  },
+  {
+   "kind": "scenery",
+   "type": "post",
+   "x": 54,
+   "y": 13,
+   "h": 4
+  },
+  {
+   "kind": "scenery",
+   "type": "radio_tower",
+   "x": 55,
+   "y": 13,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "generator",
+   "x": 47,
+   "y": 13
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 3,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 17,
+   "y": 14,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "flowers",
+   "x": 21,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "log_pile",
+   "x": 28,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 33,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 40,
+   "y": 13,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "flowers",
+   "x": 47,
+   "y": 13,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "flowers",
+   "x": 60,
+   "y": 13,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "flowers",
+   "x": 66,
+   "y": 14,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "fern",
+   "x": 72,
    "y": 14,
    "flip": true
   },
   {
    "kind": "scenery",
    "type": "palm",
+   "x": 75,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 78,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "jungletree",
+   "x": 86,
+   "y": 14
+  },
+  {
+   "kind": "scenery",
+   "type": "flowers",
+   "x": 89,
+   "y": 14,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "fern",
    "x": 94,
+   "y": 14,
+   "flip": true
+  },
+  {
+   "kind": "scenery",
+   "type": "palm",
+   "x": 97,
    "y": 14
   }
  ],

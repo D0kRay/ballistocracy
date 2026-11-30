@@ -1,5 +1,6 @@
 import { IN, has } from '../core/input';
 import type { Player } from './types';
+import { inWater } from './water';
 import type { World } from './World';
 
 // Jetpack (cheat code): hold JUMP in the air to thrust. Fuel refills on the ground and on ladders.
@@ -24,6 +25,7 @@ export function grantJetpack(w: World, p: Player): void {
 export function updateJetpack(w: World, p: Player, dt: number, fx: boolean): void {
   p.jetT = Math.max(0, p.jetT - dt);
   if (p.fuel < 0) return; // no pack
+  if (inWater(w, p)) return; // no thrust (and no refill) under water
   if (p.onGround || p.climbing) {
     p.fuel = Math.min(JET_FUEL, p.fuel + REFILL * dt);
     return;

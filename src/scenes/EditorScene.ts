@@ -122,7 +122,7 @@ export class EditorScene extends Phaser.Scene {
     this.cats = [
       { name: 'TILES', entries: tilesCat },
       { name: 'BACKGROUND', entries: backCat },
-      { name: 'ENEMIES', entries: ENEMY_TYPES.map((t) => ({ label: t.toUpperCase(), key: `e_${t}`, frame: 0, place: (x, y) => ent({ kind: 'enemy', type: t, x, y: t === 'drone' ? y : y + 1 }) })) },
+      { name: 'ENEMIES', entries: ENEMY_TYPES.map((t) => ({ label: t.toUpperCase(), key: `e_${t}`, frame: 0, place: (x, y) => ent({ kind: 'enemy', type: t, x, y: t === 'drone' || t === 'fish' ? y : y + 1 }) })) },
       {
         name: 'PROPS & TRAPS',
         entries: PROP_TYPES.map((t) => ({

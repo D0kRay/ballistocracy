@@ -3,6 +3,7 @@ import { Rng } from '../core/rng';
 import { planLevel, type EnemyType, type LevelPlan, type PlanOverrides } from '../progress/difficulty';
 import { Grid } from './Grid';
 import { T } from './tiles';
+import { cavern, climb, dive, gorge, lake, type Builder } from './terrainChunks';
 
 export type PropType = 'crate' | 'barrel' | 'cage' | 'exit' | 'mine' | 'spikes' | 'flamejet' | 'saw' | 'acid' | 'crusher';
 export type ItemId =
@@ -48,7 +49,7 @@ export interface Level {
 
 const BASE_H = LEVEL_H_TILES;
 
-type Chunk = 'flat' | 'pit' | 'bunker' | 'tower' | 'hill' | 'cave' | 'platforms' | 'traps' | 'acid' | 'village' | 'temple' | 'ruin' | 'scaffold' | 'bridge' | 'cliff' | 'islands' | 'camp' | 'trench' | 'crater' | 'outpost';
+type Chunk = 'flat' | 'pit' | 'bunker' | 'tower' | 'hill' | 'cave' | 'platforms' | 'traps' | 'acid' | 'village' | 'temple' | 'ruin' | 'scaffold' | 'bridge' | 'cliff' | 'islands' | 'camp' | 'trench' | 'crater' | 'outpost' | 'lake' | 'dive' | 'gorge' | 'cavern' | 'ascent' | 'descent';
 
 export interface SceneSpawn {
   type: string; // see gfx/scenery
@@ -67,8 +68,9 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
   const W = plan.isBoss ? plan.lengthTiles + arenaW : plan.lengthTiles + (plan.skyExit ? FINALE - 12 : 0);
   const H = plan.height ?? BASE_H;
   const OFF = H - BASE_H; // tall levels keep the ground near the bottom
-  const MIN_G = 10 + OFF;
-  const MAX_G = 16 + OFF;
+  // the low arena levels keep their gentle band, everything else uses the full height
+  const MIN_G = H > BASE_H ? H - BASE_H : 10;
+  const MAX_G = H > BASE_H ? H - 8 : 16;
   const clampG = (v: number) => Math.max(MIN_G, Math.min(MAX_G, v));
   const grid = new Grid(W, H);
   const back = new Uint8Array(W * H);
@@ -84,7 +86,7 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
   const scene = (type: string, col: number, row: number, dx = 0) => scenery.push({ type, x: col * TILE + 8 + dx, y: row * TILE, flip: rng.chance(0.5) });
   const roofStyle = biome === 'snow' ? 'roof_snow' : biome === 'desert' ? 'roof_tent' : 'roof_thatch';
 
-  let g = 14 + OFF; // current surface row
+  let g = H > BASE_H ? H - 11 : 14; // current surface row
 
   const ground = (x: number, surf: number, mat: number = T.DIRT) => {
     for (let y = surf; y < H - 1; y++) grid.init(x, y, mat);
@@ -145,6 +147,12 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
 
   // ---------- chunk builders (return width) ----------
   const build: Record<Chunk, (x: number, maxW: number) => number> = {
+    lake: (x, maxW) => lake(builder, x, maxW),
+    dive: (x, maxW) => dive(builder, x, maxW),
+    gorge: (x, maxW) => gorge(builder, x, maxW),
+    cavern: (x, maxW) => cavern(builder, x, maxW),
+    ascent: (x, maxW) => climb(builder, x, maxW, true),
+    descent: (x, maxW) => climb(builder, x, maxW, false),
     flat: (x, maxW) => {
       const len = Math.min(maxW, rng.int(8, 14));
       for (let i = 0; i < len; i++) {
@@ -170,6 +178,15 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
       ground(x + 1, g);
       if (wide) {
         fill(x + 4, g, x + 5, g, T.PLATFORM);
+      }
+      // in deep levels some pits end in water instead of the abyss
+      if (H > BASE_H && g + 4 < H - 2 && rng.chance(0.5)) {
+        for (let i = 0; i < gap; i++) {
+          ground(x + 2 + i, H - 2);
+          fill(x + 2 + i, g + 4, x + 2 + i, H - 3, T.WATER);
+          setBack(x + 2 + i, g + 1, x + 2 + i, H - 2, 1);
+        }
+        if (wide) fill(x + 4, g, x + 5, g, T.PLATFORM);
       }
       const g2 = clampG(g + rng.int(-1, 1));
       ground(x + 2 + gap, g2);
@@ -289,7 +306,7 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
       let c = x + 3;
       let row = g;
       while (c + 2 < x + len - 3) {
-        row = Math.max(MIN_G - 1, Math.min(g + 1, row + rng.int(-2, 1)));
+        row = Math.max(MIN_G - 1, g - 5, Math.min(g + 1, row + rng.int(-2, 1)));
         const pw = rng.int(2, 3);
         fill(c, row, c + pw - 1, row, rng.chance(0.25) ? T.CRUMBLE : T.PLATFORM);
         if (rng.chance(0.3)) enemyAt(c, row);
@@ -392,7 +409,7 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
       const len = Math.min(maxW, rng.int(10, 14));
       if (len < 10) return build.flat(x, maxW);
       for (let i = 0; i < len; i++) ground(x + i, g);
-      const floors = rng.int(2, 3);
+      const floors = Math.min(rng.int(2, 3), Math.max(1, Math.floor((g - 3) / 4)));
       const l = x + 1;
       const r = x + len - 2;
       const topRow = g - floors * 4;
@@ -591,6 +608,31 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     },
   };
 
+  const reserved = new Set<number>();
+  const builder: Builder = {
+    rng,
+    plan,
+    grid,
+    back,
+    H,
+    minG: MIN_G,
+    maxG: MAX_G,
+    get g() {
+      return g;
+    },
+    set g(v: number) {
+      g = v;
+    },
+    ground,
+    fill,
+    reserved,
+    enemies,
+    enemyAt,
+    propAt,
+    scene,
+    item: () => randomItem(rng),
+    fallback: (name, x, maxW) => build[name](x, maxW),
+  };
   /** floating island: grassy dirt on top, tapering rock underneath, anchored core */
   const island = (x0: number, y: number, w: number) => {
     for (let i = 0; i < w; i++) {
@@ -675,7 +717,7 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
   const runEnd = plan.isBoss ? plan.lengthTiles - 4 : plan.skyExit ? W - FINALE : W - 12;
   let x = startLen;
   const weights: [Chunk, number][] = [
-    ['flat', 2.2],
+    ['flat', 0.8],
     ['pit', 2],
     ['bunker', 2.6],
     ['tower', 1.5],
@@ -695,6 +737,12 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     ['trench', levelNo >= 2 ? 1.3 : 0.4],
     ['crater', 1.2],
     ['outpost', levelNo >= 3 ? 1.2 : 0.3],
+    ['lake', 1.5],
+    ['dive', levelNo >= 2 ? 0.8 : 0],
+    ['gorge', levelNo >= 2 ? 1.1 : 0.3],
+    ['cavern', 2],
+    ['ascent', 1.6],
+    ['descent', 1.6],
   ];
   // every level gets its own mix: some are bunker-heavy, others caves and cliffs
   for (const w of weights) w[1] *= rng.range(0.35, 1.65);
@@ -707,10 +755,19 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     boost(['bunker', 'outpost', 'camp'], 0.3);
   }
   if (mut === 'minefield') boost(['traps', 'crater'], 2);
+  // every normal level has a cave system, water to swim through and a steep stretch
+  const musts: [number, Chunk][] = plan.isBoss
+    ? []
+    : [
+        [0.12, 'cavern'],
+        [0.45, levelNo >= 2 && rng.chance(0.6) ? 'dive' : 'lake'],
+        [0.7, rng.chance(0.5) ? 'ascent' : levelNo >= 2 ? 'gorge' : 'lake'],
+      ];
   let last: Chunk | null = null;
   while (x < runEnd) {
     let c = rng.weighted(weights);
     if (c === last && c !== 'flat') c = 'flat';
+    if (musts.length && x >= startLen + musts[0][0] * (runEnd - startLen)) c = musts.shift()![1];
     last = c;
     x += build[c](x, runEnd - x);
     // short breather between chunks keeps the path readable
@@ -781,7 +838,10 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     }
   }
   // underground tunnels with a ladder shaft down from the surface
-  const caves = Math.floor((endX - startX) / 38) + 1;
+  const nearWater = (x: number, y: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.get(x + dx, y + dy) === T.WATER);
+  const rock = (x: number, y: number) => (grid.get(x, y) === T.DIRT || grid.get(x, y) === T.STONE) && !nearWater(x, y) && !reserved.has(x);
+  const tall = H > BASE_H ? 3 : 2;
+  const caves = Math.floor((endX - startX) / 28) + 1;
   for (let c = 0; c < caves; c++) {
     let cx = rng.int(startX + 4, Math.max(startX + 5, endX - 20));
     const s0 = surfaceOf(cx);
@@ -790,15 +850,19 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     const len = rng.int(10, 18);
     const shaftX = cx;
     for (let y = s0; y < cy; y++) {
-      if (grid.get(shaftX, y) === T.DIRT || grid.get(shaftX, y) === T.STONE) grid.init(shaftX, y, T.LADDER);
+      if (rock(shaftX, y)) grid.init(shaftX, y, T.LADDER);
       back[y * W + shaftX] = 1;
     }
     for (let i = 0; i < len && cx < endX; i++, cx++) {
       if (i > 2 && rng.chance(0.25)) cy = Math.max(surfaceOf(cx) + 3, Math.min(H - 3, cy + rng.pick([-1, 1])));
-      for (const yy of [cy - 1, cy]) {
-        const t = grid.get(cx, yy);
-        if (t === T.DIRT || t === T.STONE) grid.init(cx, yy, T.EMPTY);
+      for (let yy = cy - tall + 1; yy <= cy; yy++) {
+        if (rock(cx, yy)) grid.init(cx, yy, T.EMPTY);
         if (yy >= 0) back[yy * W + cx] = 1;
+      }
+      // some tunnels are partly flooded: a small pool sunk into the floor
+      const sunk = [0, 1, 2].every((k) => rock(cx - k, cy + 1) && grid.get(cx - k, cy + 2) !== T.EMPTY && grid.get(cx - k, cy) === T.EMPTY);
+      if (i > 5 && i < len - 4 && sunk && rock(cx - 3, cy + 1) && rock(cx + 1, cy + 1) && rng.chance(0.12)) {
+        for (let k = 0; k < 3; k++) grid.init(cx - k, cy + 1, T.WATER);
       }
       if (i === Math.floor(len / 2)) enemyAt(cx, cy + 1, 'grunt');
       if (i === len - 2) propAt(rng.chance(0.5) ? 'cage' : 'crate', cx, cy + 1, { item: randomItem(rng) });
@@ -809,7 +873,7 @@ export function generateLevel(levelNo: number, seed: number, totalPlaySec: numbe
     const es = surfaceOf(ex);
     if (es >= 0) {
       for (let y = es; y < cy; y++) {
-        if (grid.get(ex, y) === T.DIRT || grid.get(ex, y) === T.STONE || grid.get(ex, y) === T.EMPTY) grid.init(ex, y, T.LADDER);
+        if (rock(ex, y) || (grid.get(ex, y) === T.EMPTY && !nearWater(ex, y) && !reserved.has(ex))) grid.init(ex, y, T.LADDER);
         back[y * W + ex] = 1;
       }
     }

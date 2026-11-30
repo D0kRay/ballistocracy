@@ -186,7 +186,7 @@ export function updatePickups(w: World, dt: number): void {
       k.dead = true;
       continue;
     }
-    k.vy = Math.min(MAX_FALL, k.vy + GRAVITY * dt);
+    k.vy = Math.min(w.grid.waterAt(k.x + k.w / 2, k.y + k.h / 2) ? 35 : MAX_FALL, k.vy + GRAVITY * dt);
     const ny = k.y + k.vy * dt;
     const footY = ny + k.h;
     const ty = Math.floor(footY / TILE);
@@ -249,7 +249,7 @@ export function updatePickups(w: World, dt: number): void {
 export function updateDebris(w: World, dt: number): void {
   for (const d of w.debris) {
     if (d.dead) continue;
-    d.vy = Math.min(MAX_FALL, d.vy + GRAVITY * dt);
+    d.vy = Math.min(w.grid.waterAt(d.x + 8, d.y + TILE / 2) ? 60 : MAX_FALL, d.vy + GRAVITY * dt);
     d.y += d.vy * dt;
     const box = { x: d.x + 1, y: d.y, w: TILE - 2, h: TILE };
     if (d.vy > 120) {

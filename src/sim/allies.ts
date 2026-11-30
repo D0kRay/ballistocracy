@@ -1,6 +1,7 @@
 import { CLIMB_SPEED, GRAVITY, JUMP_VEL, MAX_FALL, PLAYER_H, PLAYER_W, RUN_SPEED, TILE, VIEW_W } from '../config';
-import { isOneWay, isSolid } from '../world/tiles';
+import { T, isOneWay, isSolid } from '../world/tiles';
 import { makeBody, moveBody, overlap } from './physics';
+import { approach, headUnder, inWater } from './water';
 import type { Ally, Player, Prop } from './types';
 import type { World } from './World';
 
@@ -131,7 +132,7 @@ function shootAt(w: World, a: Ally, t: { x: number; y: number }): void {
 
 const standable = (w: World, col: number, row: number) => {
   const t = w.grid.get(col, row);
-  return isSolid(t) || isOneWay(t);
+  return isSolid(t) || isOneWay(t) || t === T.WATER; // water is safe: allies swim
 };
 
 /** no floor within three tiles below the spot just ahead */
@@ -171,6 +172,11 @@ function move(w: World, a: Ally, lead: Player | undefined, slot: number, dt: num
     // settle on the middle of the ladder
     a.vx = (Math.floor(cx / TILE) * TILE + TILE / 2 - cx) * 4;
     dropThrough = down;
+  } else if (inWater(w, a)) {
+    a.vx = dir * speed * 0.65;
+    a.vy = approach(a.vy, down ? 70 : up || headUnder(w, a) ? -75 : 8, 520 * dt);
+    if (!headUnder(w, a) && (dir > 0 ? a.wallR : dir < 0 ? a.wallL : false)) a.vy = -JUMP_VEL * 0.85;
+    if (dir !== 0) a.facing = dir;
   } else {
     a.vx = dir * speed;
     a.vy = Math.min(MAX_FALL, a.vy + GRAVITY * dt);

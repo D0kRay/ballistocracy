@@ -168,6 +168,12 @@ export function updateCars(w: World, dt: number): void {
     if (Math.abs(car.vx) < 2) car.vx = 0;
 
     car.vy = Math.min(MAX_FALL, car.vy + GRAVITY * dt);
+    if (w.grid.waterAt(car.x + car.w / 2, car.y + car.h / 2)) {
+      // the wagon sinks slowly; jump kicks it back up
+      car.vy = Math.min(car.vy, 55);
+      car.vx *= 1 - Math.min(1, 2 * dt);
+      if (p && pressed(p.bits, p.prev, IN.JUMP)) car.vy = -240;
+    }
     const want = car.vx;
     const res = moveBody(car, w.grid, dt);
     if (res.hitX) {

@@ -3,6 +3,7 @@ import type { ItemId } from '../world/LevelGen';
 import { IN, aimAngle, has, pressed } from '../core/input';
 import { T, isOneWay } from '../world/tiles';
 import { updateJetpack } from './jetpack';
+import { breathe, inWater, splashCheck, swim } from './water';
 import { moveBody, overlap } from './physics';
 import type { Player } from './types';
 import { ITEM_NAMES, WEAPONS, isSpecialItem, isWeaponItem } from './weapons';
@@ -62,6 +63,9 @@ function steer(w: World, p: Player, dt: number, fx: boolean): boolean {
       if (fx) w.sfx('jump', p.x);
     }
     dropThrough = true;
+  } else if (inWater(w, p)) {
+    swim(w, p, dt, move, speed, fx);
+    dropThrough = down;
   } else {
     if (p.wallJumpT <= 0) p.vx = move * speed;
     p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * dt);
@@ -198,12 +202,15 @@ function actions(w: World, p: Player): void {
 
 function integrate(w: World, p: Player, dt: number, dropThrough: boolean, fx: boolean): void {
   moveBody(p, w.grid, dt, dropThrough);
-  // a jetpack must not carry anyone out of the top of the level
-  if (p.fuel >= 0 && p.y < 0) {
+  // neither a jetpack nor a wall climb leads out of the top of the level
+  if (p.y < 0) {
     p.y = 0;
     p.vy = Math.max(0, p.vy);
   }
   if (!fx) return;
+  splashCheck(w, p);
+  breathe(w, p, dt);
+  if (!p.alive) return;
   if (p.onGround) {
     const ty = Math.floor((p.y + p.h + 1) / TILE);
     w.touchCrumble(Math.floor((p.x + 1) / TILE), ty);

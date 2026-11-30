@@ -12,7 +12,7 @@ import { T, isSolid, isOneWay } from './tiles';
  *
  * tiles: 20 strings (top to bottom), one char per column:
  *   .=empty d=dirt s=stone b=block/brick w=wood m=metal(indestructible) x=bedrock
- *   l=ladder g=sandbag p=platform(one-way) c=crumbling platform
+ *   l=ladder g=sandbag p=platform(one-way) c=crumbling platform ~=water
  * back (optional): .=sky d=earth wall s=stone wall W=stone wall with window w=wood wall
  */
 
@@ -22,11 +22,13 @@ export const ARENA_W = Math.round(VIEW_W / TILE);
 
 export const TILE_CHARS: Record<string, number> = {
   '.': T.EMPTY, d: T.DIRT, s: T.STONE, b: T.BRICK, w: T.WOOD, m: T.METAL, x: T.BEDROCK,
-  l: T.LADDER, g: T.SANDBAG, p: T.PLATFORM, c: T.CRUMBLE,
+  l: T.LADDER, g: T.SANDBAG, p: T.PLATFORM, c: T.CRUMBLE, '~': T.WATER,
 };
 export const BACK_CHARS: Record<string, number> = { '.': 0, d: 1, s: 2, W: 3, w: 4 };
 
-export const ENEMY_TYPES: readonly EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy'];
+export const ENEMY_TYPES: readonly EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy', 'fish'];
+/** these hover or swim in their row instead of standing on it */
+const FLOATING: ReadonlySet<EnemyType> = new Set<EnemyType>(['drone', 'fish']);
 export const PROP_TYPES: readonly PropType[] = ['crate', 'barrel', 'cage', 'mine', 'spikes', 'flamejet', 'saw', 'acid', 'crusher'];
 export const ITEMS: readonly ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun', 'grenade', 'c4', 'armor', 'speed', 'life', 'ammo', 'health'];
 export const VEHICLES = ['chopper', 'truck', 'plane'] as const;
@@ -229,7 +231,7 @@ export function levelFromFile(f: LevelFile): Level {
     level.props.push({ type, x: col * TILE + (TILE - w) / 2, y: row * TILE - h, w, h, ...extra });
   };
   for (const e of f.entities) {
-    if (e.kind === 'enemy') level.enemies.push({ type: e.type, x: e.x * TILE + (e.type === 'drone' ? 2 : 3), y: e.type === 'drone' ? e.y * TILE : e.y * TILE - 14 });
+    if (e.kind === 'enemy') level.enemies.push({ type: e.type, x: e.x * TILE + (FLOATING.has(e.type) ? 2 : 3), y: e.type === 'drone' ? e.y * TILE : e.type === 'fish' ? e.y * TILE - 2 : e.y * TILE - 14 });
     else if (e.kind === 'prop') prop(e.type, e.x, e.y, { item: e.item, x2: e.x2 !== undefined ? e.x2 * TILE : undefined });
     else if (e.kind === 'pickup') level.pickups.push({ item: e.item, x: e.x * TILE + 2, y: e.y * TILE - 12 });
     else if (e.kind === 'scenery') level.scenery.push({ type: e.type, x: e.x * TILE + 8, y: e.y * TILE, flip: !!e.flip, h: e.h !== undefined ? e.h * TILE : undefined });
@@ -271,7 +273,8 @@ export function levelToFile(level: Level, meta: { name: string; author: string }
   }
   const entities: LevelEntity[] = [];
   for (const e of level.enemies) {
-    entities.push(e.type === 'drone' ? { kind: 'enemy', type: e.type, x: Math.round((e.x - 2) / TILE), y: Math.round(e.y / TILE) } : { kind: 'enemy', type: e.type, x: Math.round((e.x - 3) / TILE), y: Math.round((e.y + 14) / TILE) });
+    const floats = FLOATING.has(e.type);
+    entities.push({ kind: 'enemy', type: e.type, x: Math.round((e.x - (floats ? 2 : 3)) / TILE), y: Math.round((e.y + (e.type === 'drone' ? 0 : e.type === 'fish' ? 2 : 14)) / TILE) });
   }
   let exit: LevelFile['exit'] = null;
   for (const p of level.props) {

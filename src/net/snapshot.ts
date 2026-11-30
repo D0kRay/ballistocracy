@@ -2,6 +2,7 @@ import { VIEW_W } from '../config';
 import type { BossType, EnemyType } from '../progress/difficulty';
 import { makeBody } from '../sim/physics';
 import { makeAlly } from '../sim/allies';
+import { AIR_MAX } from '../sim/water';
 import { makeCar } from '../sim/cars';
 import { HERO_LOADOUT } from '../sim/weapons';
 import type { Ally, Boss, Car, Debris, Enemy, GameEvent, Pickup, Player, Projectile, ProjType, Prop, SpecialId, WeaponId } from '../sim/types';
@@ -12,7 +13,7 @@ import type { ItemId, PropType } from '../world/LevelGen';
 
 const WEAPON_IDS: WeaponId[] = ['rifle', 'shotgun', 'flamer', 'rocket', 'minigun'];
 const SPECIAL_IDS: SpecialId[] = ['grenade', 'c4'];
-const ENEMY_IDS: EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy'];
+const ENEMY_IDS: EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'drone', 'heavy', 'fish'];
 const ESTATES: Enemy['state'][] = ['patrol', 'alert', 'attack', 'aim'];
 const PROJ_IDS: ProjType[] = ['bullet', 'pellet', 'flame', 'rocket', 'grenade', 'c4', 'thrown', 'ebullet', 'shell', 'bomb', 'mortar', 'missile', 'rock'];
 const PROP_IDS: PropType[] = ['crate', 'barrel', 'cage', 'exit', 'mine', 'spikes', 'flamejet', 'saw', 'acid', 'crusher'];
@@ -64,7 +65,7 @@ export function makeSnapshot(w: World, events: GameEvent[], tiles: number[], ack
       (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.climbing ? 4 : 0) | (p.connected ? 8 : 0) | (p.inVehicle ? 16 : 0),
       p.hp, p.armor, r1(p.inv), WEAPON_IDS.indexOf(p.weapon), Number.isFinite(p.ammo) ? p.ammo : -1,
       SPECIAL_IDS.indexOf(p.special), p.specialCount, Number.isFinite(p.respawnT) ? r1(p.respawnT) : -1, r1(p.speedT), Math.round(p.aim * 100) / 100, p.car,
-      Math.round(p.fuel * 100) / 100, p.jetT > 0 ? 1 : 0,
+      Math.round(p.fuel * 100) / 100, p.jetT > 0 ? 1 : 0, Math.round(p.air * 100) / 100,
     ]),
     ay: w.allies.map((a) => [
       a.id, r1(a.x), r1(a.y), r1(a.vx), r1(a.vy), a.facing, a.hp, a.look,
@@ -109,7 +110,7 @@ export function applySnapshot(w: World, s: Snap): void {
     p.hp = a[9]; p.armor = a[10]; p.inv = a[11]; p.weapon = WEAPON_IDS[a[12]] ?? 'rifle'; p.ammo = a[13] < 0 ? Infinity : a[13];
     p.special = SPECIAL_IDS[a[14]] ?? 'grenade'; p.specialCount = a[15];
     p.base = HERO_LOADOUT[p.hero % 4].weapon; p.respawnT = a[16] < 0 ? Infinity : a[16]; p.speedT = a[17]; p.aim = a[18] ?? 0; p.car = a[19] ?? -1;
-    p.fuel = a[20] ?? -1; p.jetT = a[21] ? 0.1 : 0;
+    p.fuel = a[20] ?? -1; p.jetT = a[21] ? 0.1 : 0; p.air = a[22] ?? AIR_MAX;
     if (Math.abs(p.x - prevX) > 0.01) p.animT += 0.05;
     return p;
   });

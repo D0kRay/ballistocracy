@@ -138,13 +138,15 @@ enemy('grunt', 64, 9);
 enemy('dog', 66, 9);
 scene('enemyflag', 67, 9);
 
-// ---------------------------------------------------------------- 69-80 descent, acid pool
+// ---------------------------------------------------------------- 69-80 descent, jungle pond
 ground(69, 70, 11);
 ground(71, 72, 15);
 dig(67, 13, 70, 14); // cave exits on the far side of the hill
-ground(73, 78, 15);
-for (let x = 74; x <= 77; x++) prop('acid', x, 15);
-for (let x = 74; x <= 77; x++) set(x, 14, '.');
+// a pond to swim through, with supplies on its bed
+ground(73, 78, 18);
+rect(73, 15, 78, 17, '~');
+backRect(73, 16, 78, 18, 'd');
+prop('crate', 76, 18, { item: 'shotgun' });
 rect(74, 12, 75, 12, 'c');
 rect(77, 12, 77, 12, 'p');
 ground(79, 80, 14);

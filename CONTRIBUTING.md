@@ -27,6 +27,7 @@ Every file there shows up in the game under **Community levels**.
 4. Open a pull request. CI runs the same checks.
 
 ## Level rules
+- Water (`~`) needs solid tiles or more water beside and below it. Piranhas (`fish`) use `y` as the row they swim in.
 - Height 20 to 48 tiles (taller levels allow sky finales: high-rises, floating islands), width 40 to 1000.
 - Floating terrain collapses when hit by explosions unless it has an anchor: list cells in `"anchors": [[x, y], ...]`. If the anchor tile is destroyed, the island falls.
 - A chopper exit must sit at row 6 or lower (it hovers above its spot).
@@ -43,7 +44,7 @@ Every file there shows up in the game under **Community levels**.
   "biome": "jungle",            // jungle | desert | snow | city | industrial | volcano
   "tod": "dusk",                // day | dusk | night
   "width": 120, "height": 20,   // height 20..48
-  "tiles": ["....", "..."],     // 20 rows; . empty d dirt s rock b block w wood m metal x bedrock l ladder g sandbag p platform c crumbling
+  "tiles": ["....", "..."],     // 20 rows; . empty d dirt s rock b block w wood m metal x bedrock l ladder g sandbag p platform c crumbling ~ water
   "back":  ["....", "..."],     // optional: . sky d earth wall s stone wall W window w wood wall
   "spawn": { "x": 3, "y": 14 }, // tile column, ground row under the player
   "exit":  { "x": 110, "y": 14, "vehicle": "chopper" },
