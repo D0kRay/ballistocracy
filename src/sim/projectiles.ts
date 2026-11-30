@@ -1,4 +1,5 @@
 import { GRAVITY, TILE } from '../config';
+import { hurtAlly } from './allies';
 import { pointIn, segmentHits } from './physics';
 import type { Projectile } from './types';
 import { hurtBoss, bossHitboxes } from './boss';
@@ -179,6 +180,14 @@ function hitEntities(w: World, pr: Projectile): void {
       if (explosive) return detonate(w, pr);
       if (p.inv > 0) continue;
       w.hurtPlayer(p, pr.dmg, pr.x - pr.vx);
+      pr.dead = true;
+      return;
+    }
+    for (const a of w.allies) {
+      if (a.dead || !pointIn(pr.x, pr.y, a)) continue;
+      if (explosive) return detonate(w, pr);
+      if (a.inv > 0) continue;
+      hurtAlly(w, a, pr.dmg, pr.x - pr.vx);
       pr.dead = true;
       return;
     }

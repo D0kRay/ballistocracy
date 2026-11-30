@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { VIEW_H, VIEW_W } from '../config';
 import { HERO_COLORS } from '../gfx/SpriteForge';
 import type { GameEvent } from '../sim/types';
+import { JET_FUEL } from '../sim/jetpack';
 import { SPECIALS, WEAPONS } from '../sim/weapons';
 import type { World } from '../sim/World';
 
@@ -75,6 +76,13 @@ export class Hud {
       for (let a = 0; a < p.armor; a++) {
         g.fillStyle(0x4080f0, 1);
         g.fillRect(tx + 20 + a * 4, y + 9, 3, 4);
+      }
+      // jetpack fuel gauge (only with the pack on)
+      if (p.fuel >= 0) {
+        g.fillStyle(0x402818, 1);
+        g.fillRect(tx + 38, y + 9, 42, 4);
+        g.fillStyle(p.fuel < JET_FUEL * 0.25 ? 0xff4020 : 0xffa020, 1);
+        g.fillRect(tx + 39, y + 10, Math.round(40 * Math.min(1, p.fuel / JET_FUEL)), 2);
       }
       const wd = WEAPONS[p.weapon];
       const ammo = Number.isFinite(p.ammo) ? ` ${p.ammo}` : '';
