@@ -115,7 +115,7 @@ export class TerrainPainter {
     this.pats.dirt = makePattern(11, shade(b.dirt, 0.88), shade(b.dirtDark, 0.7), shade(b.dirt, 1.18), 70, [2, 5], false);
     this.pats.stone = makePattern(23, b.rock, shade(b.rock, 0.5), shade(b.rock, 1.4), 40, [4, 9], true);
     this.pats.bedrock = makePattern(37, shade(b.dirtDark, 0.45), shade(b.dirtDark, 0.25), shade(b.dirtDark, 0.7), 30, [3, 7], true);
-    this.pats.backEarth = makePattern(51, shade(b.dirtDark, 0.42), shade(b.dirtDark, 0.28), shade(b.dirtDark, 0.55), 40, [2, 5], false);
+    this.pats.backEarth = makePattern(51, shade(b.dirt, 0.52), shade(b.dirt, 0.38), shade(b.dirt, 0.7), 40, [2, 5], false);
     decorate(b, { dirt: this.pats.dirt, stone: this.pats.stone, back: this.pats.backEarth });
     this.cap = capStyle(b);
     this.hang = hangStyle(b);

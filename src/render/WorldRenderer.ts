@@ -175,7 +175,7 @@ export class WorldRenderer {
   // ------------------------------------------------------------ scenery
   /** editor: change one background wall cell */
   setBack(x: number, y: number, v: number): void {
-    if (v === BACK.NONE) this.backLayer.removeTileAt(x, y);
+    if (v === BACK.NONE || v === BACK.DIRT) this.backLayer.removeTileAt(x, y); // earth wall is painted with the terrain
     else this.backLayer.putTileAt(GID_BACK + v, x, y);
   }
 
