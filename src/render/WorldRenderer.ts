@@ -13,7 +13,7 @@ import { SCENERY_ANIMATED, SCENERY_GLOW, SCENERY_TILED, makeScenery } from '../g
 import type { GameEvent } from '../sim/types';
 import type { World } from '../sim/World';
 import { BACK_CHANGE, T, isSolid } from '../world/tiles';
-import { ALLY_HP, allyLook } from '../sim/allies';
+import { ALLY_HP, GONE_RED, allyLook } from '../sim/allies';
 import { TerrainPainter, isNatural } from './TerrainPainter';
 import { biomeAt } from '../world/biomes';
 
@@ -875,6 +875,7 @@ export class WorldRenderer {
   private drawAllies(dt: number, remote: boolean): void {
     const top = this.fxTop;
     for (const a of this.world.allies) {
+      if (a.goneT > 0) this.drawLeftBehind(a);
       const s = this.spr(a.id, `ally${a.look}`, 11.5);
       const pos = this.smoothPos(a.id, a.x, a.y, remote, dt);
       const bx = Math.round(pos.x + a.w / 2);
@@ -900,6 +901,37 @@ export class WorldRenderer {
         top.fillStyle(h < a.hp ? 0x40e060 : 0x403038, 1);
         top.fillRect(bx - 4 + h * 3, my, 2, 2);
       }
+    }
+  }
+
+  /** "!" bubble at the screen edge where an ally was left behind; red when it is about to be lost */
+  private drawLeftBehind(a: { x: number; y: number; w: number; h: number; goneT: number }): void {
+    const cam = this.world.cam;
+    const cx = a.x + a.w / 2;
+    const left = cx < cam.x;
+    const right = cx > cam.x + VIEW_W;
+    const x = Math.round(Math.max(cam.x + 14, Math.min(cam.x + VIEW_W - 14, cx)));
+    const y = Math.round(Math.max(cam.y + 18, Math.min(cam.y + VIEW_H - 22, a.y)));
+    const red = a.goneT >= GONE_RED;
+    if (red && Math.floor(this.time * 8) % 2 === 0) return;
+    const g = this.fxTop;
+    const bob = Math.round(Math.sin(this.time * 7));
+    const by = y + bob;
+    g.fillStyle(0x120c10, 1);
+    g.fillRect(x - 7, by - 15, 15, 15);
+    g.fillRect(x - 2, by, 5, 3);
+    g.fillStyle(red ? 0xe02828 : 0xfff4d0, 1);
+    g.fillRect(x - 6, by - 14, 13, 13);
+    g.fillRect(x - 1, by - 1, 3, 3);
+    g.fillStyle(red ? 0xfff4d0 : 0xe02828, 1);
+    g.fillRect(x - 1, by - 12, 3, 6);
+    g.fillRect(x - 1, by - 4, 3, 2);
+    if (left || right) {
+      const ax = left ? x - 11 : x + 10;
+      g.fillStyle(0x120c10, 1);
+      g.fillRect(ax - (left ? 0 : 1), by - 9, 2, 5);
+      g.fillStyle(red ? 0xe02828 : 0xfff4d0, 1);
+      g.fillRect(ax - (left ? 0 : 1) + (left ? 0 : 0), by - 8, 2, 3);
     }
   }
 

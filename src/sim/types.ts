@@ -77,6 +77,7 @@ export interface Ally extends Body {
   hurtT: number;
   climbing: boolean;
   lostT: number; // seconds spent out of reach of the leader
+  goneT: number; // seconds spent off screen; at GONE_DEATH the ally is lost
   animT: number;
   dead: boolean;
 }
