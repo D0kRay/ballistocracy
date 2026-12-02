@@ -1,4 +1,4 @@
-import { CLIMB_SPEED, GRAVITY, JUMP_VEL, MAX_FALL, PLAYER_H, PLAYER_W, RUN_SPEED, TILE, VIEW_W } from '../config';
+import { CLIMB_SPEED, GRAVITY, JUMP_VEL, MAX_FALL, PLAYER_H, PLAYER_W, RUN_SPEED, TILE, VIEW_H, VIEW_W } from '../config';
 import { T, isOneWay, isSolid } from '../world/tiles';
 import { makeBody, moveBody, overlap } from './physics';
 import { approach, headUnder, inWater } from './water';
@@ -16,6 +16,8 @@ const SIGHT_X = 180;
 const SIGHT_Y = 64;
 const HIT_INV = 0.9;
 const REJOIN_AFTER = 1.5; // seconds out of reach before an ally hops back to its hero
+export const GONE_DEATH = 5; // seconds off screen until a left-behind ally is lost
+export const GONE_RED = 4; // the warning bubble turns red from here
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -25,7 +27,7 @@ export const allyLook = (cageId: number): number => cageId % ALLY_LOOKS;
 export function makeAlly(id: number, x: number, y: number, look: number): Ally {
   return {
     ...makeBody(x, y, PLAYER_W, PLAYER_H), id, look, leader: -1, hp: ALLY_HP, facing: 1, fireCd: 0.8, firingT: 0, aim: 0,
-    inv: 1.5, hurtT: 0, climbing: false, lostT: 0, animT: 0, dead: false,
+    inv: 1.5, hurtT: 0, climbing: false, lostT: 0, goneT: 0, animT: 0, dead: false,
   };
 }
 
@@ -181,7 +183,9 @@ function move(w: World, a: Ally, lead: Player | undefined, slot: number, dt: num
     a.vx = dir * speed;
     a.vy = Math.min(MAX_FALL, a.vy + GRAVITY * dt);
     const wall = dir > 0 ? a.wallR : dir < 0 ? a.wallL : false;
-    if (a.onGround && dir !== 0 && (wall || hazardAhead(w, a, dir) || (!down && pitAhead(w, a, dir)))) a.vy = -JUMP_VEL;
+    // hero stands on a ledge above: hop up (one-way platforms let us through)
+    const hop = a.onGround && up && !onLadder && Math.abs(dx) < 70 && lead !== undefined && lead.y + lead.h > feet - TILE * 3.2;
+    if (a.onGround && (hop || (dir !== 0 && (wall || hazardAhead(w, a, dir) || (!down && pitAhead(w, a, dir)))))) a.vy = -JUMP_VEL;
     else if (!a.onGround && wall) a.vy = Math.max(-CLIMB_SPEED, a.vy - 1400 * dt);
     else if (a.onGround && down && Math.abs(dx) < 40 && isOneWay(w.grid.get(Math.floor(cx / TILE), Math.floor((feet + 1) / TILE)))) {
       dropThrough = true;
@@ -245,8 +249,17 @@ export function updateAllies(w: World, dt: number): void {
     if (target && !a.climbing) shootAt(w, a, target);
     else a.aim = 0;
 
-    if (lead) {
-      const lost = Math.abs(lead.x - a.x) > 150 || Math.abs(lead.y - a.y) > 80 || a.x < w.cam.x - 12 || a.x > w.cam.x + VIEW_W + 4;
+    // left behind by the scrolling screen: warning bubble, then gone
+    const cx = a.x + a.w / 2;
+    const off = cx < w.cam.x || cx > w.cam.x + VIEW_W || a.y + a.h < w.cam.y || a.y > w.cam.y + VIEW_H;
+    a.goneT = off ? a.goneT + dt : 0;
+    if (a.goneT >= GONE_DEATH) {
+      killAlly(w, a);
+      continue;
+    }
+
+    if (lead && !off) {
+      const lost = Math.abs(lead.x - a.x) > 150 || Math.abs(lead.y - a.y) > 80;
       a.lostT = lost ? a.lostT + dt : 0;
       if (a.lostT > REJOIN_AFTER && safeToJoin(lead)) rejoin(w, a, lead);
     }

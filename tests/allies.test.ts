@@ -160,8 +160,12 @@ describe('ally behaviour', () => {
 
   it('hops back to a hero it lost', () => {
     const w = world();
-    const a = ally(w, 2);
-    w.players[0].x = 60 * TILE;
+    const a = ally(w, 20);
+    a.leader = -1;
+    w.players[0].x = a.x + 170;
+    a.x = w.players[0].x - 170;
+    a.vx = 0;
+    a.leader = w.players[0].id;
     step(w, 0, 200);
     expect(Math.abs(a.x - w.players[0].x)).toBeLessThan(60);
   });
@@ -196,5 +200,50 @@ describe('ally behaviour', () => {
     host.allies = [];
     applySnapshot(guest, JSON.parse(JSON.stringify(makeSnapshot(host, [], []))));
     expect(guest.allies.length).toBe(0);
+  });
+});
+
+describe('left-behind allies', () => {
+  it('goneT runs while the ally is off screen and it dies after 5 s', () => {
+    const w = world();
+    const a = ally(w, 40);
+    a.x = w.cam.x - 60;
+    a.leader = -1;
+    w.players[0].alive = false; // nobody to follow, ally stays put
+    step(w, 0, 60 * 2);
+    expect(a.goneT).toBeGreaterThan(1.5);
+    expect(a.dead).toBe(false);
+    step(w, 0, 60 * 4);
+    expect(a.dead).toBe(true);
+  });
+
+  it('timer resets once the ally is back on screen', () => {
+    const w = world();
+    const a = ally(w, 8);
+    a.goneT = 3;
+    a.x = w.cam.x + 100;
+    step(w, 0, 2);
+    expect(a.goneT).toBe(0);
+  });
+
+  it('goneT survives the snapshot', () => {
+    const w = world();
+    const a = ally(w, 8);
+    a.goneT = 2.5;
+    const g = new World(levelFromFile(blankLevel(120)), [{ pid: 0, hero: 0, name: 'A' }], 3);
+    applySnapshot(g, makeSnapshot(w, [], []) as never);
+    expect(g.allies[0].goneT).toBeCloseTo(2.5, 1);
+  });
+
+  it('hops up onto a ledge where the hero stands', () => {
+    const w = world();
+    for (let x = 30; x < 40; x++) w.grid.set(x, FLOOR - 2, T.DIRT);
+    const a = ally(w, 28);
+    const p = w.players[0];
+    p.x = 34 * TILE;
+    p.y = (FLOOR - 2) * TILE - p.h;
+    p.vx = p.vy = 0;
+    step(w, 0, 60 * 4);
+    expect(a.y + a.h).toBeLessThanOrEqual((FLOOR - 2) * TILE + 1);
   });
 });
