@@ -38,7 +38,7 @@ export const SPECIALS: Record<SpecialId, { name: string; count: number }> = {
 
 export const ITEM_NAMES: Record<ItemId, string> = {
   shotgun: 'SHOTGUN', flamer: 'FLAMER', rocket: 'ROCKETS', minigun: 'MINIGUN',
-  grenade: 'GRENADES', c4: 'C4', armor: 'ARMOR', speed: 'SPEED', life: '+1 LIFE', ammo: 'AMMO', health: 'HEALTH',
+  grenade: 'GRENADES', c4: 'C4', armor: 'ARMOR', speed: 'SPEED', life: '+1 LIFE', ammo: 'AMMO', health: 'HEALTH', shoes: 'SPRING SHOES',
 };
 
 export function isWeaponItem(i: ItemId): i is WeaponId & ItemId {

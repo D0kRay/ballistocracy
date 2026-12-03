@@ -355,13 +355,13 @@ function drawTile(ctx: CanvasRenderingContext2D, ox: number, t: number, top: boo
 const LETTERS: Record<string, string> = {
   S: '.## #.. .#. ..# ##.', F: '### #.. ##. #.. #..', R: '##. #.# ##. #.# #.#', M: '#.# ### ### #.# #.#',
   G: '.## #.. #.# #.# .##', C: '.## #.. #.. #.. .##', A: '.#. #.# ### #.# #.#', '>': '#.. .#. ..# .#. #..',
-  '+': '... .#. ### .#. ...', H: '#.# #.# ### #.# #.#', '*': '#.# .#. #.# ... ...',
+  '+': '... .#. ### .#. ...', H: '#.# #.# ### #.# #.#', '*': '#.# .#. #.# ... ...', '^': '.#. #.# .#. #.# ...',
 };
 
 export const ITEM_ICON: Record<string, [string, string]> = {
   shotgun: ['S', '#f0c020'], flamer: ['F', '#f07020'], rocket: ['R', '#e03030'], minigun: ['M', '#c0c0c0'],
   grenade: ['G', '#40a040'], c4: ['C', '#d04040'],
-  armor: ['A', '#4080f0'], speed: ['>', '#40e0e0'], life: ['+', '#40f040'], ammo: ['*', '#e0c060'], health: ['H', '#f04080'],
+  armor: ['A', '#4080f0'], speed: ['>', '#40e0e0'], life: ['+', '#40f040'], ammo: ['*', '#e0c060'], health: ['H', '#f04080'], shoes: ['^', '#a0f040'],
 };
 
 export function makeProps(scene: Phaser.Scene): void {

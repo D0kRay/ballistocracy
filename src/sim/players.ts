@@ -9,6 +9,9 @@ import type { Player } from './types';
 import { ITEM_NAMES, WEAPONS, isSpecialItem, isWeaponItem } from './weapons';
 import type { World } from './World';
 
+/** seconds of double jump a pair of spring shoes gives */
+export const SHOES_TIME = 15;
+
 export function updatePlayer(w: World, p: Player, dt: number): void {
   if (!p.alive) {
     if (p.respawnT !== Infinity && p.connected) {
@@ -41,6 +44,8 @@ function steer(w: World, p: Player, dt: number, fx: boolean): boolean {
 
   p.inv = Math.max(0, p.inv - dt);
   p.speedT = Math.max(0, p.speedT - dt);
+  p.shoesT = Math.max(0, p.shoesT - dt);
+  if (p.onGround || p.climbing || inWater(w, p)) p.airJump = true;
   p.wallJumpT = Math.max(0, p.wallJumpT - dt);
   p.firingT = Math.max(0, p.firingT - dt);
   p.fireCd -= dt;
@@ -94,6 +99,14 @@ function steer(w: World, p: Player, dt: number, fx: boolean): boolean {
       p.vy = -JUMP_VEL;
       p.coyote = 0;
       if (fx) w.sfx('jump', p.x);
+    } else if (pressed(b, pv, IN.JUMP) && !touchingWall && p.shoesT > 0 && p.airJump) {
+      // spring shoes: one extra jump in mid-air
+      p.vy = -JUMP_VEL * 0.92;
+      p.airJump = false;
+      if (fx) {
+        w.sfx('jump', p.x);
+        w.emit({ k: 'spark', x: p.x + p.w / 2, y: p.y + p.h });
+      }
     }
     if (!has(b, IN.JUMP) && p.vy < -140 && !touchingWall) p.vy *= 0.6; // variable jump height
   }

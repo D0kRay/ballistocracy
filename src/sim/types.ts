@@ -46,6 +46,10 @@ export interface Player extends Body {
   coyote: number;
   wallJumpT: number;
   speedT: number;
+  /** spring shoes: seconds of double jump left */
+  shoesT: number;
+  /** the shoes' extra jump is still unused in this flight */
+  airJump: boolean;
   firingT: number;
   /** weapon pitch relative to facing (radians, + = down); 0 without mouse aim */
   aim: number;

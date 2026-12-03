@@ -17,7 +17,7 @@ const ENEMY_IDS: EnemyType[] = ['grunt', 'shield', 'sniper', 'bomber', 'dog', 'd
 const ESTATES: Enemy['state'][] = ['patrol', 'alert', 'attack', 'aim'];
 const PROJ_IDS: ProjType[] = ['bullet', 'pellet', 'flame', 'rocket', 'grenade', 'c4', 'thrown', 'ebullet', 'shell', 'bomb', 'mortar', 'missile', 'rock'];
 const PROP_IDS: PropType[] = ['crate', 'barrel', 'cage', 'exit', 'mine', 'spikes', 'flamejet', 'saw', 'acid', 'crusher'];
-const ITEM_IDS: ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun', 'grenade', 'c4', 'armor', 'speed', 'life', 'ammo', 'health'];
+const ITEM_IDS: ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun', 'grenade', 'c4', 'armor', 'speed', 'life', 'ammo', 'health', 'shoes'];
 const BOSS_IDS: BossType[] = ['tank', 'gunship', 'drill'];
 const STATUS: Status[] = ['playing', 'complete', 'gameover'];
 
@@ -65,7 +65,7 @@ export function makeSnapshot(w: World, events: GameEvent[], tiles: number[], ack
       (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.climbing ? 4 : 0) | (p.connected ? 8 : 0) | (p.inVehicle ? 16 : 0),
       p.hp, p.armor, r1(p.inv), WEAPON_IDS.indexOf(p.weapon), Number.isFinite(p.ammo) ? p.ammo : -1,
       SPECIAL_IDS.indexOf(p.special), p.specialCount, Number.isFinite(p.respawnT) ? r1(p.respawnT) : -1, r1(p.speedT), Math.round(p.aim * 100) / 100, p.car,
-      Math.round(p.fuel * 100) / 100, p.jetT > 0 ? 1 : 0, Math.round(p.air * 100) / 100,
+      Math.round(p.fuel * 100) / 100, p.jetT > 0 ? 1 : 0, Math.round(p.air * 100) / 100, r1(p.shoesT), p.airJump ? 1 : 0,
     ]),
     ay: w.allies.map((a) => [
       a.id, r1(a.x), r1(a.y), r1(a.vx), r1(a.vy), a.facing, a.hp, a.look,
@@ -111,6 +111,7 @@ export function applySnapshot(w: World, s: Snap): void {
     p.special = SPECIAL_IDS[a[14]] ?? 'grenade'; p.specialCount = a[15];
     p.base = HERO_LOADOUT[p.hero % 4].weapon; p.respawnT = a[16] < 0 ? Infinity : a[16]; p.speedT = a[17]; p.aim = a[18] ?? 0; p.car = a[19] ?? -1;
     p.fuel = a[20] ?? -1; p.jetT = a[21] ? 0.1 : 0; p.air = a[22] ?? AIR_MAX;
+    p.shoesT = a[23] ?? 0; p.airJump = a[24] === 1;
     if (Math.abs(p.x - prevX) > 0.01) p.animT += 0.05;
     return p;
   });

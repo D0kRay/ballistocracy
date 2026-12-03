@@ -9,11 +9,11 @@ export type PropType = 'crate' | 'barrel' | 'cage' | 'exit' | 'mine' | 'spikes' 
 export type ItemId =
   | 'shotgun' | 'flamer' | 'rocket' | 'minigun'
   | 'grenade' | 'c4'
-  | 'armor' | 'speed' | 'life' | 'ammo' | 'health';
+  | 'armor' | 'speed' | 'life' | 'ammo' | 'health' | 'shoes';
 
 export const WEAPON_ITEMS: readonly ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun'];
 export const SPECIAL_ITEMS: readonly ItemId[] = ['grenade', 'c4'];
-export const POWER_ITEMS: readonly ItemId[] = ['armor', 'speed', 'life', 'ammo', 'health'];
+export const POWER_ITEMS: readonly ItemId[] = ['armor', 'speed', 'life', 'ammo', 'health', 'shoes'];
 
 export interface PropSpawn {
   type: PropType;
@@ -910,6 +910,6 @@ export function randomItem(rng: Rng): ItemId {
   return rng.weighted<ItemId>([
     ['shotgun', 2], ['flamer', 1.5], ['rocket', 1.5], ['minigun', 1.2],
     ['grenade', 2], ['c4', 1.2],
-    ['armor', 1], ['speed', 0.8], ['life', 0.5], ['ammo', 1.5], ['health', 1.5],
+    ['armor', 1], ['speed', 0.8], ['shoes', 0.8], ['life', 0.5], ['ammo', 1.5], ['health', 1.5],
   ]);
 }

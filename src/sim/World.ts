@@ -140,6 +140,8 @@ export class World {
       coyote: 0,
       wallJumpT: 0,
       speedT: 0,
+      shoesT: 0,
+      airJump: false,
       firingT: 0,
       aim: 0,
       animT: 0,
@@ -449,6 +451,7 @@ export class World {
     p.armor = 0;
     p.fuel = -1;
     p.jetT = 0;
+    p.shoesT = 0;
     p.air = AIR_MAX;
     p.drownT = 0;
     this.text(p.x, p.y + 10, 'GO!', '#ffe040');
