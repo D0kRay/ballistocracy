@@ -1,5 +1,7 @@
 import { TILE } from '../config';
 import { BACK_CHANGE, T, TILE_HP, isAnchor, isBuildingBack, isDestructible, isSolid, isOneWay, isLadder } from './tiles';
+const BACK_NONE = 0;
+const BACK_EARTH = 1;
 
 /** Destructible tile grid. Every change is recorded so renderer + network can follow it. */
 export class Grid {
@@ -97,6 +99,24 @@ export class Grid {
     return this.get(Math.floor(px / TILE), Math.floor(py / TILE)) === T.WATER;
   }
 
+  private groundTops: Int16Array | null = null;
+
+  /** first row of natural ground in a column, as the level was built (before any digging) */
+  groundTopRow(x: number): number {
+    if (!this.groundTops) {
+      this.groundTops = new Int16Array(this.w).fill(this.h);
+      for (let cx = 0; cx < this.w; cx++)
+        for (let y = 0; y < this.h; y++) {
+          const t = this.tiles[y * this.w + cx];
+          if (t === T.DIRT || t === T.STONE || t === T.BEDROCK) {
+            this.groundTops[cx] = y;
+            break;
+          }
+        }
+    }
+    return this.groundTops[x] ?? this.h;
+  }
+
   /** returns true if the tile got destroyed */
   damage(x: number, y: number, amount: number): boolean {
     const t = this.get(x, y);
@@ -105,6 +125,8 @@ export class Grid {
     this.dmg[i] += amount;
     if (this.dmg[i] >= TILE_HP[t]) {
       this.set(x, y, T.EMPTY);
+      // rock dug out below the surface leaves cave wall behind it; above that the sky shows
+      if ((t === T.DIRT || t === T.STONE) && this.back[i] === BACK_NONE && y >= this.groundTopRow(x) + 2) this.setBack(x, y, BACK_EARTH);
       return true;
     }
     return false;

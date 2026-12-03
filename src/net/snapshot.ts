@@ -70,7 +70,7 @@ export function makeSnapshot(w: World, events: GameEvent[], tiles: number[], ack
     ay: w.allies.map((a) => [
       a.id, r1(a.x), r1(a.y), r1(a.vx), r1(a.vy), a.facing, a.hp, a.look,
       (a.onGround ? 1 : 0) | (a.climbing ? 2 : 0) | (a.firingT > 0 ? 4 : 0) | (a.hurtT > 0 ? 8 : 0) | (a.inv > 0 ? 16 : 0),
-      Math.round(a.aim * 100) / 100,
+      Math.round(a.aim * 100) / 100, r1(a.goneT),
     ]),
     cr: w.cars.map((c) => [c.id, r1(c.x), r1(c.y), r1(c.vx), r1(c.vy), c.facing, c.hp, c.driver, c.burnT > 0 ? 1 : 0, c.firingT > 0 ? 1 : 0, Math.round(c.aim * 100) / 100, c.hurtT > 0 ? 1 : 0, c.onGround ? 1 : 0]),
     e: w.enemies.filter((e) => near(e.x)).map((e) => [
@@ -177,6 +177,7 @@ export function applySnapshot(w: World, s: Snap): void {
     a.x = v[1]; a.y = v[2]; a.vx = v[3]; a.vy = v[4]; a.facing = v[5]; a.hp = v[6]; a.look = v[7];
     a.onGround = (v[8] & 1) !== 0; a.climbing = (v[8] & 2) !== 0; a.firingT = v[8] & 4 ? 0.1 : 0; a.hurtT = v[8] & 8 ? 0.1 : 0; a.inv = v[8] & 16 ? 0.1 : 0;
     a.aim = v[9];
+    a.goneT = v[10] ?? 0;
     return a;
   });
 
