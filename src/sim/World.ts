@@ -5,7 +5,7 @@ import type { EnemyType } from '../progress/difficulty';
 import { biomeById, type Biome } from '../world/biomes';
 import type { Grid } from '../world/Grid';
 import type { ItemId, Level, PropSpawn } from '../world/LevelGen';
-import { T, isBuildingBack } from '../world/tiles';
+import { T, isBuildingBack, isSolid } from '../world/tiles';
 import { makeBody, overlap } from './physics';
 import type { Ally, Boss, Car, Debris, Enemy, GameEvent, Owner, Pickup, Player, Projectile, Prop, ProjType, SfxName } from './types';
 import { updatePlayer } from './players';
@@ -66,6 +66,11 @@ export class World {
   floodT = 0;
   /** intro helicopter that drops the squad at the level start */
   intro: { t: number; x: number; y: number; dropped: number; x0: number } | null = null;
+  /** the untouched level, restored whenever a hero respawns */
+  private readonly origTiles: Uint8Array;
+  private readonly origBack: Uint8Array;
+  /** enemy id -> index of its spawn in level.enemies */
+  private enemySpawn = new Map<number, number>();
 
   constructor(level: Level, defs: PlayerDef[], lives = START_LIVES) {
     this.level = level;
@@ -76,9 +81,11 @@ export class World {
     this.levelH = this.grid.h * TILE;
     this.lives = lives;
     this.rng = new Rng(level.plan.seed ^ 0x51ed);
+    this.origTiles = this.grid.tiles.slice();
+    this.origBack = this.grid.back.slice();
 
     defs.forEach((d, i) => this.players.push(this.makePlayer(d, level.spawn.x + i * 14, level.spawn.y)));
-    for (const e of level.enemies) this.spawnEnemy(e.type, e.x, e.y);
+    level.enemies.forEach((e, i) => this.enemySpawn.set(this.spawnEnemy(e.type, e.x, e.y).id, i));
     for (const p of level.props) this.spawnProp(p);
     for (const p of level.pickups) this.spawnPickup(p.item, p.x, p.y, Infinity);
 
@@ -404,19 +411,29 @@ export class World {
   }
 
   respawnPlayer(p: Player): void {
+    this.restoreWorld();
     const alive = this.alivePlayers();
     let x = alive.length ? alive.reduce((s, a) => s + a.x, 0) / alive.length : this.cam.x + VIEW_W / 3;
     x = clamp(x, this.cam.x + 16, this.cam.x + VIEW_W - 32);
-    // find a column whose top area is free
-    let col = Math.floor(x / TILE);
-    for (let k = 0; k < 12; k++) {
-      const c = col + (k % 2 ? -(k >> 1) - 1 : k >> 1);
-      const row = Math.floor(this.cam.y / TILE) + 1;
-      if (this.grid.get(c, row) === T.EMPTY && this.grid.get(c, row + 1) === T.EMPTY) {
+    // find a column in view whose top area is free and that has ground to land on
+    const row = Math.floor(this.cam.y / TILE) + 1;
+    const c0 = Math.floor(x / TILE);
+    const cMin = Math.ceil((this.cam.x + 16) / TILE);
+    const cMax = Math.floor((this.cam.x + VIEW_W - 32) / TILE);
+    let col = c0;
+    let fallback = -1;
+    for (let k = 0; k < 2 * VIEW_W / TILE; k++) {
+      const c = c0 + (k % 2 ? -(k >> 1) - 1 : k >> 1);
+      if (c < cMin || c > cMax) continue;
+      if (this.grid.get(c, row) !== T.EMPTY || this.grid.get(c, row + 1) !== T.EMPTY) continue;
+      if (fallback < 0) fallback = c;
+      if (this.landsOnGround(c, row)) {
         col = c;
+        fallback = -2;
         break;
       }
     }
+    if (fallback >= 0) col = fallback;
     p.x = col * TILE + 3;
     p.y = this.cam.y + 4;
     p.vx = 0;
@@ -435,6 +452,68 @@ export class World {
     p.air = AIR_MAX;
     p.drownT = 0;
     this.text(p.x, p.y + 10, 'GO!', '#ffe040');
+  }
+
+  /** would a hero dropped into this column from `row` land on solid ground (not fall out of the level)? */
+  landsOnGround(col: number, row: number): boolean {
+    for (let y = row; y < this.grid.h; y++) {
+      const t = this.grid.get(col, y);
+      if (t === T.CRUMBLE) return false;
+      if (isSolid(t) || t === T.PLATFORM) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A death rebuilds the level: blown-away terrain, back walls and ladders come
+   * back and fallen enemies return to their posts. Cells someone stands in stay
+   * open, and enemies are not dropped into the current view.
+   */
+  restoreWorld(): void {
+    const g = this.grid;
+    const a = this.level.arena;
+    const bodies: { x: number; y: number; w: number; h: number }[] = [
+      ...this.players.filter((q) => q.alive && !q.inVehicle),
+      ...this.allies.filter((q) => !q.dead),
+      ...this.enemies.filter((q) => !q.dead),
+      ...this.cars.filter((q) => !q.dead),
+    ];
+    if (this.boss && !this.boss.dead) bodies.push(this.boss);
+    const occupied = (x: number, y: number) =>
+      bodies.some((b) => b.x < (x + 1) * TILE && b.x + b.w > x * TILE && b.y < (y + 1) * TILE && b.y + b.h > y * TILE);
+
+    this.crumbles.clear();
+    this.floodReach.clear();
+    this.flood = [];
+    for (const d of this.debris) d.dead = true;
+    for (let i = 0; i < g.tiles.length; i++) {
+      g.dmg[i] = 0;
+      g.setBack(i % g.w, Math.floor(i / g.w), this.origBack[i]);
+      const t = this.origTiles[i];
+      if (g.tiles[i] === t) continue;
+      const x = i % g.w;
+      const y = Math.floor(i / g.w);
+      // the arena door stays shut while the boss fight runs
+      if (this.arenaLocked && a && x === a.doorCol && y >= a.floorRow - 3 && y < a.floorRow) continue;
+      if (isSolid(t) && occupied(x, y)) {
+        this.flood.push(i); // left open: water nearby may still run in
+        continue;
+      }
+      g.set(x, y, t);
+    }
+
+    const alive = new Set<number>();
+    const ids = new Set(this.enemies.filter((e) => !e.dead).map((e) => e.id));
+    for (const [id, k] of this.enemySpawn) {
+      if (ids.has(id)) alive.add(k);
+      else this.enemySpawn.delete(id);
+    }
+    const margin = 3 * TILE;
+    this.level.enemies.forEach((s, k) => {
+      if (alive.has(k)) return;
+      const inView = s.x > this.cam.x - margin && s.x < this.cam.x + VIEW_W + margin && s.y > this.cam.y - margin && s.y < this.cam.y + VIEW_H + margin;
+      if (!inView) this.enemySpawn.set(this.spawnEnemy(s.type, s.x, s.y).id, k);
+    });
   }
 
   hurtEnemy(e: Enemy, n: number, fromX: number): void {
