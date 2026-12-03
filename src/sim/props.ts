@@ -2,6 +2,7 @@ import { GRAVITY, MAX_FALL, TILE } from '../config';
 import { isOneWay } from '../world/tiles';
 import { alliesIn, hurtAlly } from './allies';
 import { overlap } from './physics';
+import { SHOES_TIME } from './players';
 import type { Enemy, Prop } from './types';
 import { ITEM_NAMES, WEAPONS, isSpecialItem, isWeaponItem } from './weapons';
 import type { World } from './World';
@@ -229,6 +230,7 @@ export function updatePickups(w: World, dt: number): void {
         took = true;
         if (it === 'armor') p.armor = Math.min(3, p.armor + 2);
         else if (it === 'speed') p.speedT = 12;
+        else if (it === 'shoes') p.shoesT = SHOES_TIME;
         else if (it === 'life') w.lives++;
         else if (it === 'health') p.hp = Math.min(3, p.hp + 2);
         else if (it === 'ammo') {

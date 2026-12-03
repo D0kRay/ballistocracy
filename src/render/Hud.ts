@@ -3,6 +3,7 @@ import { VIEW_H, VIEW_W } from '../config';
 import { HERO_COLORS } from '../gfx/SpriteForge';
 import type { GameEvent } from '../sim/types';
 import { JET_FUEL } from '../sim/jetpack';
+import { SHOES_TIME } from '../sim/players';
 import { AIR_LOW, AIR_MAX } from '../sim/water';
 import { SPECIALS, WEAPONS } from '../sim/weapons';
 import type { World } from '../sim/World';
@@ -84,6 +85,14 @@ export class Hud {
         g.fillRect(tx + 38, y + 9, 42, 4);
         g.fillStyle(p.fuel < JET_FUEL * 0.25 ? 0xff4020 : 0xffa020, 1);
         g.fillRect(tx + 39, y + 10, Math.round(40 * Math.min(1, p.fuel / JET_FUEL)), 2);
+      }
+      // spring shoes time left (below the fuel gauge when wearing a jetpack)
+      if (p.alive && p.shoesT > 0) {
+        const sy = p.fuel >= 0 ? y + 14 : y + 9;
+        g.fillStyle(0x203010, 1);
+        g.fillRect(tx + 38, sy, 42, 4);
+        g.fillStyle(p.shoesT < 3 && Math.floor(p.shoesT * 6) % 2 ? 0xffffff : 0xa0f040, 1);
+        g.fillRect(tx + 39, sy + 1, Math.round(40 * Math.min(1, p.shoesT / SHOES_TIME)), 2);
       }
       // breath gauge (only after diving)
       if (p.alive && p.air < AIR_MAX - 0.05) {

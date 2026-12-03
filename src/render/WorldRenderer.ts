@@ -982,6 +982,7 @@ export class WorldRenderer {
       s.setVisible(visible);
       if (p.armor > 0) s.setTint(0xb0c8ff);
       else if (p.speedT > 0) s.setTint(0xb0ffff);
+      else if (p.shoesT > 0) s.setTint(0xd8ffa0);
       else s.clearTint();
       this.weaponSprite(p.id * 1000 + 1, p.weapon, bx, by, f, facing, 12.5, p.firingT > 0.08 ? 1 : 0, p.climbing || wallCling ? 0 : p.aim);
       const ws = this.sprites.get(p.id * 1000 + 1);

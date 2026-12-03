@@ -30,7 +30,7 @@ export const ENEMY_TYPES: readonly EnemyType[] = ['grunt', 'shield', 'sniper', '
 /** these hover or swim in their row instead of standing on it */
 const FLOATING: ReadonlySet<EnemyType> = new Set<EnemyType>(['drone', 'fish']);
 export const PROP_TYPES: readonly PropType[] = ['crate', 'barrel', 'cage', 'mine', 'spikes', 'flamejet', 'saw', 'acid', 'crusher'];
-export const ITEMS: readonly ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun', 'grenade', 'c4', 'armor', 'speed', 'life', 'ammo', 'health'];
+export const ITEMS: readonly ItemId[] = ['shotgun', 'flamer', 'rocket', 'minigun', 'grenade', 'c4', 'armor', 'speed', 'life', 'ammo', 'health', 'shoes'];
 export const VEHICLES = ['chopper', 'truck', 'plane'] as const;
 export const BOSSES: readonly BossType[] = ['tank', 'gunship', 'drill'];
 export const SCENERY_TYPES = [
