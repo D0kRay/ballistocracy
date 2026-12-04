@@ -60,9 +60,8 @@ export class World {
   jetCheat = new Map<number, { i: number; t: number }>();
   /** freed prisoners fighting alongside the squad */
   allies: Ally[] = [];
-  /** cells that may flood, how far the water crept there, and the flow timer */
+  /** cells where water may start to flow (changed terrain nearby), and the flow timer */
   flood: number[] = [];
-  floodReach = new Map<number, number>();
   floodT = 0;
   /** intro helicopter that drops the squad at the level start */
   intro: { t: number; x: number; y: number; dropped: number; x0: number } | null = null;
@@ -337,6 +336,7 @@ export class World {
         const y = Math.floor(i / this.grid.w);
         if (this.grid.get(x, y) === T.CRUMBLE) {
           this.grid.set(x, y, T.EMPTY);
+          this.flood.push(i);
           this.emit({ k: 'debris', x: x * TILE + 8, y: y * TILE + 8, t: T.CRUMBLE });
         }
         this.crumbles.delete(i);
@@ -486,7 +486,6 @@ export class World {
       bodies.some((b) => b.x < (x + 1) * TILE && b.x + b.w > x * TILE && b.y < (y + 1) * TILE && b.y + b.h > y * TILE);
 
     this.crumbles.clear();
-    this.floodReach.clear();
     this.flood = [];
     for (const d of this.debris) d.dead = true;
     for (let i = 0; i < g.tiles.length; i++) {
@@ -583,6 +582,7 @@ export class World {
       // ladders hanging in the air break off
       for (const l of this.grid.findLooseLadders(cx, cy, tr + 9)) {
         this.grid.set(l.x, l.y, T.EMPTY);
+        this.flood.push(l.y * this.grid.w + l.x);
         this.emit({ k: 'debris', x: l.x * TILE + 8, y: l.y * TILE + 8, t: T.LADDER });
       }
     }

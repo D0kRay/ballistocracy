@@ -193,9 +193,12 @@ describe('piranhas and swimmers', () => {
   });
 });
 
+const countWater = (w: World) => w.grid.tiles.reduce((n, t) => n + (t === T.WATER ? 1 : 0), 0);
+
 describe('flooding', () => {
-  it('water pours into a hole blown beside the pool, but only a few cells far', () => {
+  it('water pours into a tunnel blown beside the pool until both stand level', () => {
     const w = world();
+    const before = countWater(w);
     const x = POOL.x1 + 1;
     for (let k = 0; k < 20; k++) {
       w.grid.set(x + k, FLOOR + 1, T.EMPTY);
@@ -206,6 +209,10 @@ describe('flooding', () => {
     expect(w.grid.get(x + 5, FLOOR + 1)).toBe(T.WATER);
     expect(w.grid.get(x + 18, FLOOR + 1)).toBe(T.EMPTY);
     expect(w.grid.get(x, FLOOR - 1)).toBe(T.EMPTY); // never upwards
+    expect(countWater(w)).toBe(before); // nothing appears out of thin air
+    // the pool gave its top row to the tunnel
+    for (let c = POOL.x0; c <= POOL.x1; c++) expect(w.grid.get(c, FLOOR)).toBe(T.EMPTY);
+    expect(w.grid.get(16, FLOOR + 1)).toBe(T.WATER);
   });
 
   it('a pool blown open on top of a hill pours down without flooding the queue', () => {
@@ -222,14 +229,33 @@ describe('flooding', () => {
       p.x = 10 * TILE;
     }
     for (let k = 0; k < 6; k++) for (let c = 0; c < 3; c++) w.explode((67 + c * 3) * TILE, (5 + k * 2) * TILE, 40, 8, 'p');
+    const before = countWater(w);
     let maxQ = 0;
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 3000 && (i < 10 || w.flood.length); i++) {
       step(w, 0);
       maxQ = Math.max(maxQ, w.flood.length);
     }
-    expect(maxQ).toBeLessThan(200); // used to grow into the millions
-    // the water came down the hill into the basin
+    expect(w.flood.length).toBe(0); // settled
+    expect(maxQ).toBeLessThan(400); // used to grow into the millions
+    // the water came down the hill into the basin, the pool on top drained
     expect(w.grid.get(95, 18)).toBe(T.WATER);
+    expect(w.grid.get(55, 4)).toBe(T.EMPTY);
+    expect(countWater(w)).toBe(before);
+    // nothing hangs in the air
+    for (let i = 0; i < w.grid.tiles.length; i++) {
+      if (w.grid.tiles[i] === T.WATER) expect(w.grid.tiles[i + w.grid.w]).not.toBe(T.EMPTY);
+    }
+  });
+
+  it('water running into a bottomless pit is gone', () => {
+    const w = world();
+    // open the pool floor all the way down
+    for (let y = FLOOR + POOL.depth; y < w.grid.h; y++) {
+      w.grid.set(16, y, T.EMPTY);
+      w.flood.push(y * w.grid.w + 16);
+    }
+    step(w, 0, 1200);
+    expect(countWater(w)).toBe(0);
   });
 
   it('an explosion under water cannot remove the water', () => {
