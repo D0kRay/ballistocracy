@@ -55,35 +55,39 @@ export class WaterView {
     const x1 = Math.min(g.w - 1, Math.ceil((camX + VIEW_W) / TILE) + 1);
     const y0 = Math.max(0, Math.floor(camY / TILE) - 1);
     const y1 = Math.min(g.h - 1, Math.ceil((camY + VIEW_H) / TILE) + 1);
+    const glints: number[] = [];
+    const deepColor = t.deep;
+    const deepAlpha = 0.58;
     for (let tx = x0; tx <= x1; tx++) {
+      const px = tx * TILE;
+      // depth runs down the column; cells 5+ deep share one colour and are drawn as one rect
+      let depth = -1;
+      let run = -1;
+      const flush = (end: number) => {
+        if (run >= 0) body.fillStyle(deepColor, deepAlpha).fillRect(px, run * TILE, TILE, (end - run) * TILE);
+        run = -1;
+      };
       for (let ty = y0; ty <= y1; ty++) {
-        if (g.get(tx, ty) !== T.WATER) continue;
-        const px = tx * TILE;
-        const py = ty * TILE;
-        let depth = 0;
-        while (depth < 6 && g.get(tx, ty - depth - 1) === T.WATER) depth++;
-        const surface = depth === 0 && !isSolid(g.get(tx, ty - 1));
-        const deep = Math.min(1, depth / 5);
-        const color = mix(t.top, t.deep, deep);
-        const alpha = 0.42 + deep * 0.16;
-        if (surface) {
-          // rolling surface in 2px steps
-          for (let i = 0; i < TILE; i += 2) {
-            const wave = Math.round(3 + Math.sin((px + i) * 0.11 + time * 3) * 1.4 + Math.sin((px + i) * 0.043 - time * 1.7) * 1.2);
-            body.fillStyle(color, alpha).fillRect(px + i, py + wave, 2, TILE - wave);
-            body.fillStyle(t.foam, 0.9).fillRect(px + i, py + wave, 2, 1);
-            body.fillStyle(t.foam, 0.35).fillRect(px + i, py + wave + 1, 2, 2);
-          }
-        } else body.fillStyle(color, alpha).fillRect(px, py, TILE, TILE);
-        // slanted shafts of light near the surface
-        if (depth < 3) {
-          const phase = Math.sin((px + depth * 9) * 0.05 + time * 0.9);
-          if (phase > 0.55) body.fillStyle(t.foam, (phase - 0.55) * 0.35 * (1 - depth / 3)).fillRect(px + 4 + depth * 2, py + 3, 4, TILE - 3);
+        if (g.get(tx, ty) !== T.WATER) {
+          flush(ty);
+          depth = -1;
+          continue;
         }
+        const py = ty * TILE;
+        if (depth < 0) {
+          depth = 0;
+          while (depth < 6 && g.get(tx, ty - depth - 1) === T.WATER) depth++;
+        } else depth = Math.min(6, depth + 1);
         const h = hash2(tx * 13 + 7, ty * 29 + 3);
-        // drifting glints
+        // drifting glints (drawn over the water body afterwards)
         const gx = (h + Math.floor(time * 6)) % 48;
-        if (gx < TILE - 4) body.fillStyle(t.foam, 0.4).fillRect(px + gx, py + 5 + (h % 9), 4, 1);
+        if (gx < TILE - 4) glints.push(px + gx, py + 5 + (h % 9));
+        if (depth >= 5) {
+          if (run < 0) run = ty;
+        } else {
+          flush(ty);
+          this.cell(px, py, depth, !isSolid(g.get(tx, ty - 1)), time);
+        }
         // weeds swaying on the bed
         if (isSolid(g.get(tx, ty + 1)) && h % 3 !== 0) {
           const len = 6 + (h % (depth > 0 ? 14 : 7));
@@ -97,7 +101,10 @@ export class WaterView {
         // the odd bubble from the bed
         if (h % 5 === 0 && Math.random() < 0.004) this.bubble(px + 8, py + 12, 1);
       }
+      flush(y1 + 1);
     }
+    if (glints.length) body.fillStyle(t.foam, 0.4);
+    for (let i = 0; i < glints.length; i += 2) body.fillRect(glints[i], glints[i + 1], 4, 1);
     for (const b of this.bubbles) {
       b.y -= b.v * dt;
       b.x += Math.sin(time * 6 + b.y * 0.2) * 8 * dt;
@@ -108,6 +115,30 @@ export class WaterView {
       body.fillStyle(t.foam, 0.8).fillRect(Math.round(b.x), Math.round(b.y), b.r, b.r);
     }
     this.bubbles = this.bubbles.filter((b) => b.v > 0);
+  }
+
+  /** one water cell less than 5 deep: surface waves or plain body, plus light shafts */
+  private cell(px: number, py: number, depth: number, open: boolean, time: number): void {
+    const body = this.body;
+    const t = this.tone;
+    const surface = depth === 0 && open;
+    const deep = Math.min(1, depth / 5);
+    const color = mix(t.top, t.deep, deep);
+    const alpha = 0.42 + deep * 0.16;
+    if (surface) {
+      // rolling surface in 2px steps
+      for (let i = 0; i < TILE; i += 2) {
+        const wave = Math.round(3 + Math.sin((px + i) * 0.11 + time * 3) * 1.4 + Math.sin((px + i) * 0.043 - time * 1.7) * 1.2);
+        body.fillStyle(color, alpha).fillRect(px + i, py + wave, 2, TILE - wave);
+        body.fillStyle(t.foam, 0.9).fillRect(px + i, py + wave, 2, 1);
+        body.fillStyle(t.foam, 0.35).fillRect(px + i, py + wave + 1, 2, 2);
+      }
+    } else body.fillStyle(color, alpha).fillRect(px, py, TILE, TILE);
+    // slanted shafts of light near the surface
+    if (depth < 3) {
+      const phase = Math.sin((px + depth * 9) * 0.05 + time * 0.9);
+      if (phase > 0.55) body.fillStyle(t.foam, (phase - 0.55) * 0.35 * (1 - depth / 3)).fillRect(px + 4 + depth * 2, py + 3, 4, TILE - 3);
+    }
   }
 
   get foam(): number {

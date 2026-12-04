@@ -113,7 +113,9 @@ export function updateFlood(w: World, dt: number): void {
   if (w.floodT > 0) return;
   w.floodT = FLOW_EVERY;
   const g = w.grid;
-  const queue = w.flood;
+  // each cell once: neighbours shared by several new water cells would
+  // otherwise be queued again and again and the queue grows exponentially
+  const queue = new Set(w.flood);
   w.flood = [];
   const filled: number[] = [];
   for (const i of queue) {
@@ -133,11 +135,15 @@ export function updateFlood(w: World, dt: number): void {
     filled.push(i);
   }
   // fill after looking, so water advances one cell per tick
+  for (const i of filled) g.set(i % g.w, Math.floor(i / g.w), T.WATER);
+  const next = new Set<number>();
   for (const i of filled) {
     const x = i % g.w;
     const y = Math.floor(i / g.w);
-    g.set(x, y, T.WATER);
-    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y + 1]]) if (g.inBounds(nx, ny) && g.get(nx, ny) === T.EMPTY) w.flood.push(ny * g.w + nx);
+    if (x > 0 && g.get(x - 1, y) === T.EMPTY) next.add(i - 1);
+    if (x < g.w - 1 && g.get(x + 1, y) === T.EMPTY) next.add(i + 1);
+    if (y < g.h - 1 && g.get(x, y + 1) === T.EMPTY) next.add(i + g.w);
   }
+  for (const i of next) w.flood.push(i);
   if (filled.length) w.sfx('splash', (filled[0] % g.w) * TILE);
 }

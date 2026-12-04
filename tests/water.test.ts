@@ -208,6 +208,30 @@ describe('flooding', () => {
     expect(w.grid.get(x, FLOOR - 1)).toBe(T.EMPTY); // never upwards
   });
 
+  it('a pool blown open on top of a hill pours down without flooding the queue', () => {
+    const f = blankLevel(120);
+    const put = (x: number, y: number, c: string) => (f.tiles[y] = f.tiles[y].slice(0, x) + c + f.tiles[y].slice(x + 1));
+    // a dirt hill holding a pool, next to a deep basin
+    for (let y = 4; y < 14; y++) for (let x = 40; x <= 70; x++) put(x, y, y < 10 && x >= 44 && x <= 66 ? '~' : 'd');
+    for (let y = 14; y < 19; y++) for (let x = 75; x <= 115; x++) put(x, y, '.');
+    const w = new World(levelFromFile(f), [{ pid: 0, hero: 0, name: 'A' }], 5);
+    w.intro = null;
+    for (const p of w.players) {
+      p.inVehicle = false;
+      p.inv = 999;
+      p.x = 10 * TILE;
+    }
+    for (let k = 0; k < 6; k++) for (let c = 0; c < 3; c++) w.explode((67 + c * 3) * TILE, (5 + k * 2) * TILE, 40, 8, 'p');
+    let maxQ = 0;
+    for (let i = 0; i < 1500; i++) {
+      step(w, 0);
+      maxQ = Math.max(maxQ, w.flood.length);
+    }
+    expect(maxQ).toBeLessThan(200); // used to grow into the millions
+    // the water came down the hill into the basin
+    expect(w.grid.get(95, 18)).toBe(T.WATER);
+  });
+
   it('an explosion under water cannot remove the water', () => {
     const w = world();
     w.explode(16 * TILE, (FLOOR + 2) * TILE, 40, 6, 'p');
